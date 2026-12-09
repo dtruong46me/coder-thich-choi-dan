@@ -1,0 +1,43 @@
+{
+  "name": "coderthichchoidan",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "npm run dev -w @ctcd/web",
+    "dev:admin": "npm run dev -w @ctcd/admin",
+    "build": "npm run build -w @ctcd/web && npm run build -w @ctcd/admin",
+    "build:web": "npm run build -w @ctcd/web",
+    "build:admin": "npm run build -w @ctcd/admin",
+    "start:web": "npm run start -w @ctcd/web",
+    "start:admin": "npm run start -w @ctcd/admin",
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/web --noEmit && tsc -p apps/admin --noEmit",
+    "db:local": "node scripts/local-db.mjs",
+    "db:migrate": "node scripts/db.mjs migrate",
+    "db:seed": "node scripts/db.mjs seed",
+    "db:reset": "node scripts/db.mjs reset",
+    "db:status": "node scripts/db.mjs status",
+    "db:export": "node scripts/db.mjs export",
+    "db:import": "node scripts/db.mjs import",
+    "db:push": "node scripts/db.mjs push",
+    "setup": "node scripts/setup.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.2",
+    "@electric-sql/pglite-socket": "0.3.2",
+    "@types/node": "^22",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "pg": "8.23.1",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

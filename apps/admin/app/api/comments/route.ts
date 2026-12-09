@@ -1,0 +1,11 @@
+// GET /api/comments?status=pending|approved|hidden|spam   (no status = all)
+import { commentCounts, listAdminComments } from "@ctcd/core/queries/admin";
+import { COMMENT_STATUSES, type CommentStatus } from "@ctcd/core/types";
+import { adminRoute } from "@/lib/route";
+
+export const GET = (req: Request) =>
+  adminRoute(req, async () => {
+    const s = new URL(req.url).searchParams.get("status") as CommentStatus | null;
+    const status = s && COMMENT_STATUSES.includes(s) ? s : undefined;
+    return { comments: await listAdminComments(status), counts: await commentCounts() };
+  });

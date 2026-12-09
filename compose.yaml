@@ -1,0 +1,21 @@
+# Local PostgreSQL in Docker:  docker compose up -d
+# (No Docker? `npm run db:local` runs an embedded Postgres instead.)
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: notebook
+      POSTGRES_USER: notebook
+      POSTGRES_PASSWORD: notebook_local
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - notebook-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notebook -d notebook"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  notebook-db:
