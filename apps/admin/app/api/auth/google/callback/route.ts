@@ -2,12 +2,10 @@
 // Must match the "Authorized redirect URI" in Google Cloud Console exactly:
 //   ${ADMIN_URL}/api/auth/google/callback
 import { cookies } from "next/headers";
-import { finishGoogleLogin, GOOGLE_STATE_COOKIE } from "@ctcd/core/auth/google";
-import { createSession, isAllowedAdmin, sessionCookie } from "@ctcd/core/auth/session";
-import { env } from "@ctcd/core/env";
-
-const fail = (message: string) =>
-  Response.redirect(new URL(`/login?error=${encodeURIComponent(message)}`, env.adminUrl), 303);
+import { finishGoogleLogin, GOOGLE_STATE_COOKIE, readGoogleLoginState } from "@ctcd/core/auth/google";
+import { afterLoginUrl, loginUrl } from "@ctcd/core/auth/login-destination";
+import { createSession, sessionCookie } from "@ctcd/core/auth/session";
+import { getTeamRole } from "@ctcd/core/auth/team";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -15,20 +13,21 @@ export async function GET(request: Request) {
   const saved = jar.get(GOOGLE_STATE_COOKIE)?.value;
   jar.delete({ name: GOOGLE_STATE_COOKIE, path: "/api/auth/google" });
 
-  if (url.searchParams.get("error")) return fail("Sign-in was cancelled.");
-  const code = url.searchParams.get("code");
-  const state = url.searchParams.get("state");
-  if (!code || !state) return fail("Google did not send a sign-in code.");
-
+  let post: string | null = null;
   try {
-    const { profile, next } = await finishGoogleLogin(code, saved, state);
-    if (!isAllowedAdmin(profile.email)) {
-      return fail(`${profile.email} is not an admin of this site. Add it to ADMIN_EMAILS.`);
+    const state = readGoogleLoginState(saved, url.searchParams.get("state"));
+    post = state.post;
+    if (url.searchParams.get("error")) return Response.redirect(loginUrl(post, "Sign-in was cancelled."), 303);
+    const code = url.searchParams.get("code");
+    if (!code) return Response.redirect(loginUrl(post, "Google did not send a sign-in code."), 303);
+    const profile = await finishGoogleLogin(code, state.verifier);
+    if (!(await getTeamRole(profile.email))) {
+      return Response.redirect(loginUrl(post, "This Google account does not have access. Ask the site owner to add your email."), 303);
     }
     const { token, expires } = await createSession(profile);
     jar.set({ ...sessionCookie(expires), value: token });
-    return Response.redirect(new URL(next, env.adminUrl), 303);
+    return Response.redirect(afterLoginUrl(post, state.next), 303);
   } catch (error) {
-    return fail((error as Error).message);
+    return Response.redirect(loginUrl(post, (error as Error).message), 303);
   }
 }

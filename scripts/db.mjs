@@ -16,7 +16,7 @@ import { connect, isLocalUrl, loadEnv, redact, root } from "./lib/env.mjs";
 loadEnv();
 
 // Tables in foreign-key order (parents first).
-const TABLES = ["collections", "tags", "posts", "post_revisions", "post_tags", "comments", "likes", "settings", "sessions"];
+const TABLES = ["collections", "tags", "posts", "published_posts", "post_tags", "comments", "likes", "settings", "team_owner", "team_roles", "team_members", "sessions"];
 const SERIAL_TABLES = ["collections", "tags", "posts", "comments"];
 
 const [command, ...rest] = process.argv.slice(2);
@@ -42,6 +42,15 @@ async function migrate(client) {
     if (done.has(name)) continue;
     await client.query("BEGIN");
     try {
+      if (name === "004_team_access.sql" || name === "006_transferable_owner.sql") {
+        const legacy = (process.env.ADMIN_EMAILS ?? "").split(",").map((address) => address.trim().toLowerCase()).filter(Boolean);
+        const owner = process.env.OWNER_EMAIL?.trim().toLowerCase() || legacy[0];
+        if (name === "004_team_access.sql") {
+          await client.query("SELECT set_config('ctcd.legacy_admin_emails', $1, true)", [legacy.filter((address) => address !== owner).join(",")]);
+        } else {
+          await client.query("SELECT set_config('ctcd.bootstrap_owner_email', $1, true)", [owner ?? ""]);
+        }
+      }
       await client.query(sql);
       await client.query("INSERT INTO schema_migrations (name) VALUES ($1)", [name]);
       await client.query("COMMIT");
@@ -81,28 +90,80 @@ async function dump(client) {
   return { format: "ctcd-export", version: 1, exportedAt: new Date().toISOString(), tables };
 }
 
+function flattenImportedCollections(collections) {
+  const byId = new Map(collections.map((collection) => [collection.id, collection]));
+  return collections.map(({ parent_id, ...collection }) => {
+    const seen = new Set([collection.id]);
+    while (parent_id != null && collection.visibility !== "private") {
+      const parent = byId.get(parent_id);
+      if (!parent || seen.has(parent_id)) {
+        throw new Error(`Invalid collection ancestry for ${collection.slug}.`);
+      }
+      seen.add(parent_id);
+      collection.visibility = parent.visibility;
+      parent_id = parent.parent_id;
+    }
+    return collection;
+  });
+}
+
+function normalizeImportedTables(tables) {
+  const posts = tables.posts ?? [];
+  const liveVersions = new Map(posts.map((post) => [post.id, post.live_version]));
+  const published = tables.published_posts ?? (tables.post_revisions ?? [])
+    .filter((row) => liveVersions.get(row.post_id) === row.version)
+    .map(({ version, published_at, ...row }) => row);
+  return {
+    ...tables,
+    collections: flattenImportedCollections(tables.collections ?? []),
+    posts: posts.map(({ live_version, ...post }) => post),
+    published_posts: published,
+  };
+}
+
 async function load(client, data, replace) {
   if (data?.format !== "ctcd-export") throw new Error("This file is not an export from `npm run db:export`.");
+  const tables = normalizeImportedTables(data.tables);
   const { rows } = await client.query("SELECT count(*)::int AS n FROM posts");
   if (rows[0].n > 0 && !replace) {
     throw new Error("The target database already has posts. Add --replace to overwrite everything in it.");
   }
   await client.query("BEGIN");
   try {
-    await client.query(`TRUNCATE ${TABLES.join(", ")} RESTART IDENTITY CASCADE`);
-    for (const t of TABLES) {
-      for (const row of data.tables[t] ?? []) {
+    const importedTables = TABLES.filter((table) => !["team_owner", "team_roles", "team_members"].includes(table) || data.tables[table] !== undefined);
+    await client.query(`TRUNCATE ${importedTables.join(", ")} RESTART IDENTITY CASCADE`);
+    if (!tables.team_roles && tables.team_members?.length) {
+      const editor = ["write_posts", "manage_posts", "publish_posts", "delete_posts", "private_posts", "read_diary", "manage_diary"];
+      const legacy = [
+        ["writer", "Writer", ["write_posts"]],
+        ["editor", "Editor", editor],
+        ["admin", "Admin", [...editor, "manage_collections", "moderate_comments", "manage_settings"]],
+      ];
+      const needed = new Set(tables.team_members.map(({ role }) => role));
+      for (const [id, name, permissions] of legacy.filter(([id]) => needed.has(id))) {
+        const collision = (await client.query("SELECT 1 FROM team_roles WHERE lower(name) = lower($1) AND id <> $2", [name, id])).rowCount;
+        await client.query("INSERT INTO team_roles (id, name, permissions) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING",
+          [id, collision ? `Legacy ${name} (${id})` : name, permissions]);
+      }
+    }
+    for (const t of importedTables) {
+      const rows = tables[t] ?? [];
+      for (const row of rows) {
         const cols = Object.keys(row);
         // jsonb values go in as JSON text; pg would otherwise turn arrays into Postgres arrays
         // (timestamps arrive as ISO strings from the JSON file, which Postgres accepts)
-        const values = cols.map((c) => (row[c] !== null && typeof row[c] === "object" ? JSON.stringify(row[c]) : row[c]));
+        const values = cols.map((c) => (
+          t === "team_roles" && c === "permissions" ? row[c]
+            : row[c] !== null && typeof row[c] === "object" ? JSON.stringify(row[c]) : row[c]
+        ));
         await client.query(
           `INSERT INTO ${t} (${cols.map((c) => `"${c}"`).join(", ")}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(", ")})`,
           values,
         );
       }
-      console.log(`  ${t}: ${(data.tables[t] ?? []).length} rows`);
+      console.log(`  ${t}: ${rows.length} rows`);
     }
+    await client.query("INSERT INTO team_owner (singleton) VALUES (true) ON CONFLICT (singleton) DO NOTHING");
     for (const t of SERIAL_TABLES) {
       await client.query(
         `SELECT setval(pg_get_serial_sequence('${t}', 'id'), coalesce(max(id), 1), max(id) IS NOT NULL) FROM ${t}`,

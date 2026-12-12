@@ -2,4 +2,4 @@
 import { commentCounts, getStats } from "@ctcd/core/queries/admin";
 import { adminRoute } from "@/lib/route";
 
-export const GET = (req: Request) => adminRoute(req, async () => ({ ...(await getStats()), comments: await commentCounts() }));
+export const GET = (req: Request) => adminRoute(req, "dashboard", async () => ({ ...(await getStats()), comments: await commentCounts() }));

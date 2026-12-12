@@ -353,6 +353,10 @@ body {
   font-size: 12.5px;
   color: var(--mu);
 }
+.btn.post-visibility-button {
+  width: 120px;
+  justify-content: space-between;
+}
 .cell-mono {
   font: 12.5px var(--mono);
   color: var(--mu);
@@ -575,11 +579,21 @@ body {
   background: var(--sf2);
   border: 1px solid var(--ln);
 }
-.versions li {
-  font-size: 13px;
-}
 
 /* ------------------------------------------------------------- collections */
+.collections-tags-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  max-width: 1080px;
+}
+@media (max-width: 1120px) {
+  .collections-tags-layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 680px;
+  }
+}
 .two-col {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
@@ -591,52 +605,104 @@ body {
     grid-template-columns: 1fr;
   }
 }
-.tree {
+.collection-workspace {
+  overflow: hidden;
+}
+.collection-workspace__head {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ln);
+}
+.collection-workspace__head h2,
+.collection-form h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.collection-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.tree li + li {
+.collection-list > li + li {
   border-top: 1px solid var(--ln);
 }
-.tree__row {
+.collection-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
+  padding: 7px 12px;
   transition: background 0.12s;
 }
-.tree__row:hover {
+.collection-row:hover {
   background: color-mix(in srgb, var(--sf2) 55%, transparent);
 }
-.tree__row[aria-current="true"] {
+.collection-row[data-editing] {
   background: var(--sf2);
-  box-shadow: inset 3px 0 0 var(--ac);
 }
-.tree__select {
+.collection-row[data-drop="before"] {
+  box-shadow: inset 0 2px var(--ac);
+}
+.collection-row[data-drop="after"] {
+  box-shadow: inset 0 -2px var(--ac);
+}
+.collection-row__grip:not(:disabled) {
+  cursor: grab;
+}
+.collection-row__grip:active:not(:disabled) {
+  cursor: grabbing;
+}
+.collection-row__icon {
+  color: var(--ac);
+}
+.collection-row__name {
   flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  text-align: left;
-  padding: 0;
-}
-.tree__name {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
-.tree__name b {
+.collection-row__name b {
   font-weight: 600;
   font-size: 14px;
 }
-.tree__name small {
+.collection-row__name small {
   font: 12px var(--mono);
   color: var(--mu);
+}
+.collection-row__actions {
+  flex-shrink: 0;
+  gap: 8px;
+}
+.collection-row__delete:hover:not(:disabled),
+.collection-row__delete:focus-visible {
+  color: var(--bad);
+}
+.collection-form {
+  border-bottom: 1px solid var(--ln);
+}
+.collection-list .collection-form {
+  border-top: 1px solid var(--ln);
+  border-bottom: 0;
+}
+.collection-form summary {
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+.collection-form__actions {
+  justify-content: flex-end;
+  padding-top: 14px;
+  border-top: 1px solid var(--ln);
+}
+.tags-workspace {
+  gap: 12px;
+  padding: 14px 16px;
+}
+.tags-workspace__add {
+  max-width: 280px;
+}
+.tags-workspace__add > input {
+  min-width: 0;
+  min-height: 34px;
+  height: 34px;
 }
 .tag-pill {
   display: inline-flex;
@@ -700,8 +766,9 @@ body {
 /* ------------------------------------------------------------- settings */
 .settings-layout {
   display: grid;
-  grid-template-columns: 200px minmax(0, 760px);
-  gap: 28px;
+  grid-template-columns: 184px minmax(0, 1fr) minmax(220px, 290px);
+  max-width: 1420px;
+  gap: 20px;
   align-items: start;
 }
 .settings-nav {
@@ -711,28 +778,271 @@ body {
   flex-direction: column;
   gap: 2px;
 }
-.settings-nav a {
-  padding: 8px 12px;
+.settings-nav button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
   border-radius: var(--r-md);
+  border: 1px solid transparent;
+  background: transparent;
   font-size: 14px;
   color: var(--mu);
+  text-align: left;
 }
-.settings-nav a:hover {
+.settings-nav button:hover,
+.settings-nav button[aria-current="page"] {
   background: var(--sf2);
   color: var(--ink);
 }
+.settings-nav button[aria-current="page"] {
+  border-color: var(--ln2);
+  box-shadow: inset 2px 0 var(--ac);
+}
+.settings-nav__dirty {
+  margin-left: auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ac);
+}
+.settings-content {
+  min-width: 0;
+}
+.settings-fields {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.settings-save {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 12px 16px;
+}
+.settings-impact {
+  position: sticky;
+  top: 28px;
+  min-width: 0;
+}
+.settings-preview {
+  display: grid;
+  gap: 9px;
+  padding: 14px;
+  border: 1px solid var(--ln);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+.settings-preview__label {
+  color: var(--mu);
+  font-size: 12px;
+}
+.settings-preview__brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.settings-preview__headline {
+  font-size: 19px;
+  line-height: 1.25;
+}
+.settings-preview p {
+  font-size: 13px;
+  color: var(--mu);
+}
+.settings-layout[data-section="team"] {
+  grid-template-columns: 184px minmax(0, 960px);
+}
+.team-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(105px, 140px) auto;
+  align-items: end;
+  gap: 10px;
+}
+.team-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.team-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 14px;
+  border-top: 1px solid var(--ln);
+  padding: 12px 0;
+}
+.team-member__identity {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.team-member__identity small {
+  color: var(--mu);
+}
+.team-member__actions .input {
+  min-width: 105px;
+}
+.team-roles {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.team-role-row .team-member__identity {
+  flex: 1 1 230px;
+}
+.team-role-dialog {
+  width: min(760px, calc(100vw - 32px));
+  overflow: hidden;
+}
+.team-role-form {
+  display: flex;
+  flex-direction: column;
+  max-height: min(760px, calc(100dvh - 32px));
+}
+.team-role-form .dialog__body {
+  gap: 14px;
+  overflow-y: auto;
+}
+.team-role-form .dialog__foot {
+  flex-shrink: 0;
+}
+.team-transfer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: end;
+  gap: 10px;
+}
+.team-transfer > p {
+  grid-column: 1 / -1;
+}
+.account-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ln);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.account-details dt {
+  margin-bottom: 4px;
+  color: var(--mu);
+  font-size: 12px;
+}
+.account-details dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.account-sessions h3 {
+  margin: 8px 0;
+  font-size: 15px;
+}
+.account-sessions__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ln);
+}
+.team-permissions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 12px 18px;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 4px 0;
+}
+@media (max-width: 1220px) {
+  .settings-layout,
+  .settings-layout[data-section="team"] {
+    grid-template-columns: 176px minmax(0, 1fr);
+  }
+  .settings-impact {
+    grid-column: 2;
+    position: static;
+  }
+}
 @media (max-width: 900px) {
-  .settings-layout {
+  .settings-layout,
+  .settings-layout[data-section="team"] {
     grid-template-columns: 1fr;
   }
   .settings-nav {
-    display: none;
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .settings-impact {
+    grid-column: 1;
+  }
+}
+@media (max-width: 540px) {
+  .team-add,
+  .team-transfer {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .team-add .field {
+    width: 100%;
   }
 }
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 14px;
+}
+.profile-link-settings {
+  gap: 10px;
+}
+.profile-link-settings__row {
+  display: grid;
+  grid-template-columns: minmax(100px, .6fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.profile-link-settings__row--custom {
+  grid-template-columns: minmax(85px, .6fr) minmax(0, 2fr) auto auto;
+}
+.profile-link-settings__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.profile-link-settings > .btn {
+  align-self: flex-start;
+}
+@media (max-width: 640px) {
+  .profile-link-settings__row,
+  .profile-link-settings__row--custom {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .profile-link-settings__row > .input {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .profile-link-settings__row--custom > .input:first-child {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .profile-link-settings__row--custom > .icon-btn {
+    grid-column: 2;
+    justify-self: end;
+  }
 }
 .toggle-row {
   display: flex;
@@ -817,13 +1127,11 @@ body {
 .editor-side { position: static; max-height: none; overflow: visible; }
 .md-body[data-mode="split"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .md-preview { overflow-wrap: anywhere; }
-.collection-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.collection-workspace summary { cursor: pointer; margin-bottom: 10px; }
 .custom-fact { display: grid; gap: 10px; grid-template-columns: 1fr 1fr minmax(100px, .6fr); padding: 12px; border: 1px solid var(--ln); border-radius: 10px; }
 .custom-fact input, .custom-fact select { min-width: 0; }
 @media (max-width: 1300px) {
   .md-body[data-mode="split"] { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 800px) {
-  .collection-workspace, .custom-fact { grid-template-columns: minmax(0, 1fr); }
+  .custom-fact { grid-template-columns: minmax(0, 1fr); }
 }

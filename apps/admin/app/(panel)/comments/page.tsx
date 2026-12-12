@@ -1,3 +1,5 @@
+import { canManageAllContent } from "@ctcd/core/auth/roles";
+import { requireAdmin } from "@/lib/session";
 import type { Metadata } from "next";
 import { env } from "@ctcd/core/env";
 import { listAdminComments } from "@ctcd/core/queries/admin";
@@ -7,7 +9,8 @@ import { PageHeader } from "@/components/PageHeader";
 export const metadata: Metadata = { title: "Comments" };
 
 export default async function CommentsPage() {
-  const comments = await listAdminComments();
+  const admin = await requireAdmin("moderate_comments");
+  const comments = await listAdminComments(undefined, canManageAllContent(admin));
   return (
     <>
       <PageHeader title="Comments" description="New comments wait in Pending until you approve them (change this in Settings)." />

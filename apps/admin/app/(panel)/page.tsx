@@ -11,8 +11,8 @@ import { requireAdmin } from "@/lib/session";
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function Dashboard() {
-  const admin = await requireAdmin();
-  const [stats, counts, posts, pending] = await Promise.all([getStats(), commentCounts(), listAdminPosts(), listAdminComments("pending")]);
+  const admin = await requireAdmin("dashboard");
+  const [stats, counts, posts, pending] = await Promise.all([getStats(), commentCounts(), listAdminPosts(admin), listAdminComments("pending")]);
   const edited = posts.filter((p) => p.hasUnpublishedChanges);
   const cards: { label: string; value: number; note: string; icon: IconName; href: string }[] = [
     { label: "Published", value: stats.published, note: `${stats.drafts} drafts · ${stats.archived} archived`, icon: "file", href: "/posts" },

@@ -6,7 +6,7 @@ import { fold, formatDate } from "@ctcd/core/format";
 import type { PublicPost } from "@ctcd/core/types";
 import { Icon } from "@ctcd/ui/Icon";
 
-/** ⌘K search over all public posts (loaded once from /api/posts). Accent-insensitive. */
+/** Accent-insensitive search over listed blog posts. */
 export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
@@ -24,7 +24,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
       if (!posts) {
         fetch("/api/posts")
           .then((r) => r.json())
-          .then((data: { posts: PublicPost[] }) => setPosts(data.posts))
+          .then((data: { posts: PublicPost[] }) => setPosts(data.posts.filter((post) => post.type !== "diary")))
           .catch(() => setPosts([]));
       }
     } else if (!open && d.open) d.close();
@@ -43,14 +43,14 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
   };
 
   return (
-    <dialog ref={ref} className="search-dialog" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} aria-label="Search posts">
+    <dialog ref={ref} className="search-dialog" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} aria-label="Search blog posts">
       <div className="search-dialog__input">
         <Icon name="search" size={18} />
         <input
           autoFocus
           value={q}
-          placeholder="Search posts, tags or collections…"
-          aria-label="Search"
+          placeholder="Search blog posts…"
+          aria-label="Search blog posts by title, topic or tag"
           aria-controls="search-results"
           onChange={(e) => {
             setQ(e.target.value);
@@ -59,7 +59,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") {
               e.preventDefault();
-              setActive((a) => Math.min(a + 1, results.length - 1));
+              setActive((a) => Math.max(0, Math.min(a + 1, results.length - 1)));
             } else if (e.key === "ArrowUp") {
               e.preventDefault();
               setActive((a) => Math.max(a - 1, 0));

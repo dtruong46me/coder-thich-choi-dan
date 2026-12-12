@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { fold, formatDateTime, TYPE_LABEL } from "@ctcd/core/format";
-import { POST_TYPES, type AdminPost, type PostStatus } from "@ctcd/core/types";
+import { useMemo, useState, useTransition } from "react";
+import { fold, formatDateTime, TYPE_LABEL, VISIBILITY_LABEL } from "@ctcd/core/format";
+import { POST_TYPES, VISIBILITIES, type AdminPost, type PostStatus } from "@ctcd/core/types";
 import { useFeedback } from "@ctcd/ui/feedback";
 import { Icon } from "@ctcd/ui/Icon";
 import { Menu } from "@ctcd/ui/Menu";
@@ -19,7 +19,7 @@ const TABS: [Tab, string][] = [
   ["archived", "Archived"],
 ];
 
-export function PostsTable({ posts, collections, webUrl }: { posts: AdminPost[]; collections: { id: number; name: string }[]; webUrl: string }) {
+export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, canWriteBlog, canEditDiary }: { posts: AdminPost[]; collections: { id: number; name: string }[]; webUrl: string; canPublish: boolean; canDelete: boolean; canWriteBlog: boolean; canEditDiary: boolean }) {
   const router = useRouter();
   const { toast, confirm } = useFeedback();
   const [tab, setTab] = useState<Tab>("all");
@@ -28,6 +28,7 @@ export function PostsTable({ posts, collections, webUrl }: { posts: AdminPost[];
   const [coll, setColl] = useState("");
   const [vis, setVis] = useState("");
   const [busy, setBusy] = useState<number | null>(null);
+  const [refreshing, startRefresh] = useTransition();
 
   const filtered = useMemo(() => {
     const needle = fold(q.trim());
@@ -46,7 +47,7 @@ export function PostsTable({ posts, collections, webUrl }: { posts: AdminPost[];
     try {
       await work();
       toast(label);
-      router.refresh();
+      startRefresh(() => router.refresh());
     } catch (e) {
       toast((e as Error).message, "bad");
     } finally {
@@ -57,7 +58,7 @@ export function PostsTable({ posts, collections, webUrl }: { posts: AdminPost[];
   const remove = async (post: AdminPost) => {
     const ok = await confirm({
       title: `Delete “${post.title || "Untitled"}”?`,
-      body: `This removes the post, its ${post.comments} comments and every published version. It cannot be undone.`,
+      body: `This removes the post, its ${post.comments} comments and its likes. It cannot be undone.`,
       confirmLabel: "Delete post",
       danger: true,
     });
@@ -99,9 +100,9 @@ export function PostsTable({ posts, collections, webUrl }: { posts: AdminPost[];
         </select>
         <select className="input" aria-label="Visibility" value={vis} onChange={(e) => setVis(e.target.value)}>
           <option value="">Any visibility</option>
-          <option value="public">Public</option>
-          <option value="unlisted">Unlisted</option>
-          <option value="private">Private</option>
+          {VISIBILITIES.map((visibility) => (
+            <option key={visibility} value={visibility}>{VISIBILITY_LABEL[visibility]}</option>
+          ))}
         </select>
       </div>
 
@@ -139,19 +140,50 @@ export function PostsTable({ posts, collections, webUrl }: { posts: AdminPost[];
                 </td>
                 <td>
                   <StatusBadge status={p.status} />
-                  <div className="cell-mono" style={{ marginTop: 4 }}>
-                    {p.liveVersion ? `v${p.liveVersion}` : "never published"}
-                  </div>
                 </td>
                 <td>
-                  <VisibilityLabel visibility={p.visibility} />
-                  {p.visibility === "private" && p.metaPublic && <div className="cell-note">Title and date public</div>}
+                  <Menu
+                    trigger={(trigger) => (
+                      <button
+                        type="button"
+                        className="btn btn--sm post-visibility-button"
+                        aria-label={`Change visibility for ${p.title || "Untitled"} (currently ${VISIBILITY_LABEL[p.visibility]})`}
+                        disabled={busy !== null || refreshing || (p.status === "published" && !canPublish)}
+                        {...trigger}
+                      >
+                        <VisibilityLabel visibility={p.visibility} />
+                        <Icon name="chevronDown" size={13} />
+                      </button>
+                    )}
+                  >
+                    {(close) =>
+                      VISIBILITIES.map((visibility) => (
+                        <button
+                          key={visibility}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={p.visibility === visibility}
+                          disabled={p.visibility === visibility || busy !== null || refreshing}
+                          className="menu-item"
+                          onClick={() => {
+                            close();
+                            void run(p, `Visibility set to ${VISIBILITY_LABEL[visibility]}`, () =>
+                              api(`/posts/${p.id}`, "PATCH", { visibility }),
+                            );
+                          }}
+                        >
+                          <VisibilityLabel visibility={visibility} />
+                          {p.visibility === visibility && <Icon name="check" size={14} />}
+                        </button>
+                      ))
+                    }
+                  </Menu>
                 </td>
                 <td className="cell-mono">{formatDateTime(p.updatedAt)}</td>
                 <td>
                   <Menu
                     trigger={(t) => (
-                      <button type="button" className="icon-btn icon-btn--ghost" aria-label={`Actions for ${p.title}`} {...t}>
+                      <button type="button" className="icon-btn icon-btn--ghost" aria-label={`Actions for ${p.title}`} disabled={busy !== null || refreshing} {...t}>
                         <Icon name="more" size={18} />
                       </button>
                     )}
@@ -164,33 +196,40 @@ export function PostsTable({ posts, collections, webUrl }: { posts: AdminPost[];
                         <a href={`${webUrl}/blog/${p.slug}`} target="_blank" rel="noopener" className="menu-item" onClick={close}>
                           <Icon name="eye" /> {p.status === "published" ? "View on site" : "Preview"}
                         </a>
-                        <div className="menu-sep" />
-                        {(p.status !== "published" || p.hasUnpublishedChanges) && (
-                          <button type="button" className="menu-item" onClick={() => (close(), run(p, "Published", () => api(`/posts/${p.id}/publish`, "POST")))}>
-                            <Icon name="send" /> {p.status === "published" ? "Publish changes" : "Publish"}
+                        {canPublish && (
+                          <>
+                            <div className="menu-sep" />
+                            {(p.status !== "published" || p.hasUnpublishedChanges) && (
+                              <button type="button" className="menu-item" onClick={() => (close(), run(p, "Published", () => api(`/posts/${p.id}/publish`, "POST")))}>
+                                <Icon name="send" /> {p.status === "published" ? "Publish changes" : "Publish"}
+                              </button>
+                            )}
+                            {p.status === "published" && (
+                              <button type="button" className="menu-item" onClick={() => (close(), run(p, "Moved to drafts", () => api(`/posts/${p.id}/status`, "POST", { status: "draft" })))}>
+                                <Icon name="eye" /> Unpublish
+                              </button>
+                            )}
+                            {p.status !== "archived" ? (
+                              <button type="button" className="menu-item" onClick={() => (close(), run(p, "Archived", () => api(`/posts/${p.id}/status`, "POST", { status: "archived" })))}>
+                                <Icon name="archive" /> Archive
+                              </button>
+                            ) : (
+                              <button type="button" className="menu-item" onClick={() => (close(), run(p, "Restored to drafts", () => api(`/posts/${p.id}/status`, "POST", { status: "draft" })))}>
+                                <Icon name="refresh" /> Restore from archive
+                              </button>
+                            )}
+                          </>
+                        )}
+                        {(p.type === "diary" ? canEditDiary : canWriteBlog) && (
+                          <button type="button" className="menu-item" onClick={() => (close(), run(p, "Duplicated as a private draft", () => api(`/posts/${p.id}/duplicate`, "POST")))}>
+                            <Icon name="copy" /> Duplicate
                           </button>
                         )}
-                        {p.status === "published" && (
-                          <button type="button" className="menu-item" onClick={() => (close(), run(p, "Moved to drafts", () => api(`/posts/${p.id}/status`, "POST", { status: "draft" })))}>
-                            <Icon name="eye" /> Unpublish
+                        {canDelete && (
+                          <button type="button" className="menu-item menu-item--danger" onClick={() => (close(), remove(p))}>
+                            <Icon name="trash" /> Delete
                           </button>
                         )}
-                        <button type="button" className="menu-item" onClick={() => (close(), run(p, "Duplicated as a private draft", () => api(`/posts/${p.id}/duplicate`, "POST")))}>
-                          <Icon name="copy" /> Duplicate
-                        </button>
-                        {p.status !== "archived" ? (
-                          <button type="button" className="menu-item" onClick={() => (close(), run(p, "Archived", () => api(`/posts/${p.id}/status`, "POST", { status: "archived" })))}>
-                            <Icon name="archive" /> Archive
-                          </button>
-                        ) : (
-                          <button type="button" className="menu-item" onClick={() => (close(), run(p, "Restored to drafts", () => api(`/posts/${p.id}/status`, "POST", { status: "draft" })))}>
-                            <Icon name="refresh" /> Restore from archive
-                          </button>
-                        )}
-                        <div className="menu-sep" />
-                        <button type="button" className="menu-item menu-item--danger" onClick={() => (close(), remove(p))}>
-                          <Icon name="trash" /> Delete
-                        </button>
                       </>
                     )}
                   </Menu>
@@ -206,7 +245,7 @@ export function PostsTable({ posts, collections, webUrl }: { posts: AdminPost[];
             </div>
             <b>No posts here</b>
             <span>{posts.length ? "Try another tab or filter." : "Write your first post."}</span>
-            {!posts.length && (
+            {!posts.length && (canWriteBlog || canEditDiary) && (
               <Link href="/posts/new" className="btn btn--primary btn--sm" style={{ marginTop: 8 }}>
                 <Icon name="plus" size={14} /> New post
               </Link>

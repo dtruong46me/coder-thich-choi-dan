@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { visibleProfileLinks } from "@ctcd/core/profile-links";
 import { Icon } from "@ctcd/ui/Icon";
 import { getSettings } from "@/lib/data";
 
@@ -7,13 +8,14 @@ export const metadata: Metadata = { title: "About" };
 export default async function AboutPage() {
   const { profile, site } = await getSettings();
   const facts = profile.facts.filter((fact) => fact.visible !== false);
+  const links = visibleProfileLinks(profile.links);
   const firstName = profile.author.split(" ").at(-1) ?? profile.author;
   return (
     <main className="container">
       <div className="page-head">
         <h1 className="page-title">Hi, I&apos;m {firstName}.</h1>
       </div>
-      <div className="split" style={{ gap: "48px 72px" }}>
+      <div className="about-layout">
         <div className="about-body">
           {profile.intro && <p className="lead">{profile.intro}</p>}
           {profile.bio.split(/\n{2,}/).map((para, i) => (
@@ -62,16 +64,15 @@ export default async function AboutPage() {
               ))}
             </dl>
           )}
-          <div className="row" style={{ marginTop: 4 }}>
-            {profile.github && (
-              <a href={profile.github} aria-label="GitHub" className="icon-btn" rel="me noopener">
-                <Icon name="github" size={17} />
-              </a>
-            )}
-            <a href="/rss.xml" aria-label="RSS feed" className="icon-btn">
-              <Icon name="rss" size={17} />
-            </a>
-          </div>
+          {links.length > 0 && (
+            <nav className="row-wrap profile__links" aria-label="Profile links">
+              {links.map(({ url, label, icon }, index) => (
+                <a key={index} href={url} aria-label={label} title={label} className="icon-btn" rel="me noopener">
+                  <Icon name={icon} size={17} />
+                </a>
+              ))}
+            </nav>
+          )}
         </aside>
       </div>
     </main>

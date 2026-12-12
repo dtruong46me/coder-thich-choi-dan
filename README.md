@@ -116,7 +116,7 @@ Danh sách đầy đủ, kèm ví dụ: [docs/API.md](docs/API.md). Tóm tắt:
 
 - Public (`:3000`): `GET /api/posts`, `GET /api/posts/:slug`, `GET|POST /api/posts/:slug/comments`,
   `POST /api/posts/:slug/like`, `POST /api/revalidate`, `GET /api/health`, `GET /rss.xml`
-- Admin (`:3001`, cần đăng nhập): `/api/posts` (+ `publish`, `status`, `duplicate`, `revisions`, `restore`),
+- Admin (`:3001`, cần đăng nhập): `/api/posts` (+ `publish`, `status`, `duplicate`),
   `/api/collections`, `/api/tags`, `/api/comments` (+ `reply`), `/api/settings`, `/api/stats`, `/api/auth/*`
 
 ## Chưa làm

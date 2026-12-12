@@ -3,6 +3,7 @@
 //   - 403 for cross-site writes (CSRF)
 //   - after a successful write, refreshes the public site's cache for the affected tags
 import { refreshPublicSite } from "@ctcd/core/cache";
+import { canAccess, type Access } from "@ctcd/core/auth/roles";
 import { env } from "@ctcd/core/env";
 import { assertSameOrigin, handle } from "@ctcd/core/http";
 import { HttpError } from "@ctcd/core/validate";
@@ -11,10 +12,11 @@ import { getAdmin } from "./session";
 
 type Mutation<T> = { data: T; tags: string[] };
 
-export function adminRoute(request: Request, fn: (admin: AdminUser) => Promise<unknown>) {
+export function adminRoute(request: Request, minimum: Access, fn: (admin: AdminUser) => Promise<unknown>) {
   return handle(async () => {
     const admin = await getAdmin();
     if (!admin) throw new HttpError(401, "Please sign in again.");
+    if (!canAccess(admin, minimum)) throw new HttpError(403, "You do not have permission for this action.");
     if (request.method !== "GET") assertSameOrigin(request, [env.adminUrl]);
     return fn(admin);
   });

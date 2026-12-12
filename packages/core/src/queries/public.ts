@@ -1,7 +1,11 @@
 // Read queries for the public site. They only touch the `live_posts` view (published
 // content) plus approved comments and settings, so nothing private can leak.
 import { one, query } from "../db";
+import { postScope, postScopeWhere } from "../auth/posts";
+import { legacyProfileLinks } from "../profile-links";
+import { DEFAULT_HOME_SETTINGS, withHomeSettings } from "../home-settings";
 import type {
+  AdminUser,
   CommentSettings,
   CurrentlySettings,
   DiaryEntry,
@@ -77,7 +81,7 @@ export async function getPost(slug: string): Promise<PublicPostFull | null> {
 }
 
 /** The working draft of any post, for the owner's preview. Call only for admins. */
-export async function getPostPreview(slug: string): Promise<PublicPostFull | null> {
+export async function getPostPreview(slug: string, user: AdminUser): Promise<PublicPostFull | null> {
   const r = await one<PostRow & { body_md: string; status: string; visibility: string; draft: boolean }>(
     `SELECT p.id, p.slug, p.title, p.excerpt, p.type, p.lang, coalesce(p.published_at, p.updated_at) AS published_at,
             p.cover_url, p.cover_alt, p.cover_caption, p.body_md, p.status, p.visibility,
@@ -88,8 +92,8 @@ export async function getPostPreview(slug: string): Promise<PublicPostFull | nul
             NOT EXISTS (SELECT 1 FROM live_posts lp WHERE lp.id = p.id AND lp.readable
                         AND lp.title = p.title AND lp.body_md = p.body_md AND lp.excerpt = p.excerpt) AS draft
      FROM posts p LEFT JOIN collections c ON c.id = p.collection_id
-     WHERE p.slug = $1`,
-    [slug],
+     WHERE p.slug = $1 AND ${postScopeWhere(2)}`,
+    [slug, ...postScope(user, "edit")],
   );
   if (!r) return null;
   return {
@@ -98,6 +102,29 @@ export async function getPostPreview(slug: string): Promise<PublicPostFull | nul
     likes: 0,
     preview: { status: r.status as never, visibility: r.visibility as never, draft: r.draft },
   };
+}
+
+/** Published content only, with the signed-in member's read scope. */
+export async function getMemberPost(slug: string, user: AdminUser): Promise<PublicPostFull | null> {
+  const row = await one<PostRow & { body_md: string }>(
+    `SELECT ${POST_COLUMNS}, lp.body_md
+     FROM live_posts lp JOIN posts p ON p.id = lp.id LEFT JOIN collections c ON c.id = lp.collection_id
+     WHERE lp.slug = $1 AND ${postScopeWhere(2)}`,
+    [slug, ...postScope(user, "read")],
+  );
+  return row ? { ...toPost(row), bodyMd: row.body_md, likes: 0 } : null;
+}
+
+/** Private, published blog posts for members explicitly granted access. Never cached publicly. */
+export async function listPrivateBlogPosts(user: AdminUser): Promise<PublicPost[]> {
+  const rows = await query<PostRow>(
+    `SELECT ${POST_COLUMNS}
+     FROM live_posts lp JOIN posts p ON p.id = lp.id LEFT JOIN collections c ON c.id = lp.collection_id
+     WHERE lp.type <> 'diary' AND NOT lp.readable AND ${postScopeWhere(1)}
+     ORDER BY lp.published_at DESC, lp.id DESC`,
+    [...postScope(user, "read")],
+  );
+  return rows.map(toPost);
 }
 
 /** The next older listed post, for the link under an article. */
@@ -111,17 +138,40 @@ export async function getOlderPost(publishedAt: string): Promise<{ slug: string;
 }
 
 /** Diary entries whose title and date are public. */
-export async function listDiary(): Promise<DiaryEntry[]> {
-  const rows = await query<{ slug: string; title: string; published_at: Date }>(
-    `SELECT lp.slug, lp.title, lp.published_at
+export async function listDiary(includePrivate = false): Promise<DiaryEntry[]> {
+  const rows = await query<{ slug: string; title: string; published_at: Date; collection_slug: string | null; listed: boolean; locked: boolean }>(
+    `SELECT lp.slug, lp.title, lp.published_at, (lp.listed OR $1::boolean) AS listed,
+            NOT (lp.readable OR $1::boolean) AS locked,
+            CASE WHEN c.visibility = 'public' OR c.titles_public THEN c.slug END AS collection_slug
      FROM live_posts lp LEFT JOIN collection_access ca ON ca.id = lp.collection_id
-     WHERE lp.type = 'diary' AND (lp.listed OR lp.meta_public OR coalesce(ca.titles_public, false))
-     ORDER BY lp.published_at DESC`,
+     LEFT JOIN collections c ON c.id = lp.collection_id
+     WHERE lp.type = 'diary' AND ($1 OR lp.listed OR lp.meta_public OR coalesce(ca.titles_public, false))
+     ORDER BY lp.published_at DESC, lp.id DESC`,
+    [includePrivate],
   );
-  return rows.map((r) => ({ slug: r.slug, title: r.title, publishedAt: r.published_at.toISOString() }));
+  return rows.map((r) => ({
+    slug: r.slug,
+    title: r.title,
+    publishedAt: r.published_at.toISOString(),
+    collectionSlug: r.collection_slug,
+    listed: r.listed,
+    locked: r.locked,
+  }));
 }
 
-/** Top-level collections that may appear publicly, with their post counts. */
+/** A locked post can show a sign-in screen only if its Diary title was made public. */
+export async function getLockedDiaryEntry(slug: string) {
+  const entry = await one<{ title: string; published_at: Date }>(
+    `SELECT lp.title, lp.published_at
+     FROM live_posts lp LEFT JOIN collection_access ca ON ca.id = lp.collection_id
+     WHERE lp.slug = $1 AND lp.type = 'diary' AND NOT lp.readable
+       AND (lp.meta_public OR coalesce(ca.titles_public, false))`,
+    [slug],
+  );
+  return entry ? { title: entry.title, publishedAt: entry.published_at.toISOString() } : null;
+}
+
+/** Collections that may appear publicly, with their post counts. */
 export async function listCollections(): Promise<PublicCollection[]> {
   const rows = await query<{
     slug: string;
@@ -133,17 +183,15 @@ export async function listCollections(): Promise<PublicCollection[]> {
     count: number;
     updated_at: Date;
   }>(
-    `WITH RECURSIVE sub AS (
-       SELECT id AS root, id FROM collections WHERE parent_id IS NULL
-       UNION ALL
-       SELECT sub.root, c.id FROM collections c JOIN sub ON c.parent_id = sub.id
-     )
-     SELECT c.slug, c.name, c.description, c.icon, c.visibility, c.titles_public, c.updated_at,
-            (SELECT count(*) FROM live_posts lp JOIN sub ON sub.id = lp.collection_id AND sub.root = c.id
-             WHERE lp.listed OR (c.titles_public AND lp.type = 'diary')) AS count
+    `SELECT c.slug, c.name, c.description, c.icon, c.visibility, c.titles_public, c.updated_at,
+            (SELECT count(*)::int FROM live_posts lp
+             LEFT JOIN collection_access ca ON ca.id = lp.collection_id
+             WHERE (lp.collection_id = c.id OR c.slug = 'diary')
+               AND ((c.slug <> 'diary' AND lp.listed)
+                 OR (lp.type = 'diary' AND (lp.listed OR lp.meta_public OR coalesce(ca.titles_public, false))))) AS count
      FROM collections c
-     WHERE c.parent_id IS NULL AND (c.visibility = 'public' OR c.titles_public)
-     ORDER BY c.position, c.name`,
+     WHERE c.visibility = 'public' OR c.titles_public
+     ORDER BY c.position, c.name, c.id`,
   );
   return rows.map((r) => ({
     slug: r.slug,
@@ -201,12 +249,13 @@ export const DEFAULT_SETTINGS: Settings = {
     postsPerPage: 10,
     featuredCollection: "",
   } satisfies SiteSettings,
+  home: DEFAULT_HOME_SETTINGS,
   profile: {
     author: "",
     fullName: "",
     handle: "",
     email: "",
-    github: "",
+    links: legacyProfileLinks(null),
     intro: "",
     bio: "",
     facts: [],
@@ -220,6 +269,14 @@ export const DEFAULT_SETTINGS: Settings = {
 export async function getSettings(): Promise<Settings> {
   const rows = await query<{ key: keyof Settings; value: object }>("SELECT key, value FROM settings");
   const out = structuredClone(DEFAULT_SETTINGS) as Record<keyof Settings, object>;
-  for (const r of rows) if (r.key in out) out[r.key] = { ...out[r.key], ...r.value };
-  return out as Settings;
+  for (const r of rows) {
+    if (r.key === "profile") {
+      const { github, links, ...profile } = r.value as Partial<ProfileSettings> & { github?: unknown };
+      out.profile = { ...out.profile, ...profile, links: Array.isArray(links) ? links : legacyProfileLinks(github) };
+    } else if (r.key in out) {
+      out[r.key] = { ...out[r.key], ...r.value };
+    }
+  }
+  const home = rows.find(({ key }) => key === "home")?.value;
+  return withHomeSettings({ ...(out as Settings), home });
 }

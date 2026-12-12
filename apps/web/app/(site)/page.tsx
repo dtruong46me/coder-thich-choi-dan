@@ -9,53 +9,43 @@ import { getCollections, getDiary, getPosts, getSettings, getTags } from "@/lib/
 export default async function HomePage() {
   const [posts, collections, diary, tags, settings] = await Promise.all([getPosts(), getCollections(), getDiary(), getTags(), getSettings()]);
   const [featured, ...rest] = posts;
-  const { site, profile, currently } = settings;
+  const { site, home, profile, currently } = settings;
   const practicing = currently.items.find((i) => /practic/i.test(i.label))?.value;
 
-  // "Code by day, chords by night." → second clause accented like the design
-  const [line1, line2] = site.tagline.includes(",") ? site.tagline.split(/,\s*/, 2) : [site.tagline, ""];
+  const headline = home.headline || profile.fullName || profile.author || site.name;
+  const showIntro = home.showIntro && !!home.intro;
+  const showActions = home.showLatestPost || home.showCv;
+  const showIntroPanel = home.showHeadline || showIntro || showActions;
 
   return (
     <main>
-      <section className="container hero">
-        <div>
-          <h1 className="hero__title">
-            {line1}
-            {line2 && (
-              <>
-                ,<br />
-                <em>{line2.split(" ")[0]}</em> {line2.split(" ").slice(1).join(" ")}
-              </>
-            )}
-          </h1>
-          <p className="hero__lead">{site.description}</p>
-          <div className="hero__actions">
-            <Link href="/blog" className="btn btn--primary btn--lg">
-              Read the latest
-              <Icon name="arrowRight" />
-            </Link>
-            <Link href="/about" className="btn btn--lg">
-              About me
-            </Link>
-          </div>
-          <div className="hero__stats">
-            <span>
-              <b>{posts.length}</b>posts
-            </span>
-            <span>
-              <b>{collections.filter((c) => c.visibility === "public").length}</b>collections
-            </span>
-            <span>
-              <b>{diary.length}</b>diary entries
-            </span>
-          </div>
-        </div>
-        <Terminal
-          posts={posts.map(({ slug, title }) => ({ slug, title }))}
-          whoami={profile.intro || profile.author}
-          practicing={practicing}
-        />
-      </section>
+      {!home.showHeadline && <h1 className="sr-only">{site.name}</h1>}
+      {(showIntroPanel || home.showTerminal) && (
+        <section className={home.showTerminal && showIntroPanel && (home.showHeadline || showIntro) ? "container hero" : "container hero hero--compact"}>
+          {showIntroPanel && (
+            <div>
+              {home.showHeadline && <h1 className="hero__title">{headline}</h1>}
+              {showIntro && <p className="hero__lead">{home.intro}</p>}
+              {showActions && (
+                <div className="hero__actions">
+                  {home.showLatestPost && <Link href={featured ? `/blog/${featured.slug}` : "/blog"} className="btn btn--primary btn--lg">
+                    {featured ? "View latest post" : "View posts"}
+                    <Icon name="arrowRight" />
+                  </Link>}
+                  {home.showCv && <Link href="/cv" className="btn btn--lg">My CV</Link>}
+                </div>
+              )}
+            </div>
+          )}
+          {home.showTerminal && (
+            <Terminal
+              posts={posts.map(({ slug, title }) => ({ slug, title }))}
+              whoami={profile.intro || profile.author}
+              practicing={practicing}
+            />
+          )}
+        </section>
+      )}
 
       <section className="container split" style={{ paddingTop: 48, paddingBottom: 48 }}>
         <div className="split__main">
@@ -99,15 +89,10 @@ export default async function HomePage() {
               <h3 className="section-label">Collections</h3>
               <div className="stack" style={{ gap: 8 }}>
                 {collections.map((c) => (
-                  <Link key={c.slug} href={collectionHref(c.slug)} className="card lift coll-mini">
+                  <Link key={c.slug} href={collectionHref(c)} className="card lift coll-mini">
                     <CollectionIcon icon={c.icon} />
-                    <span>
-                      <b>{c.name}</b>
-                      <small>
-                        {c.visibility === "private" && <Icon name="lock" size={12} />}
-                        {c.count} {c.slug === "diary" ? "entries" : c.count === 1 ? "post" : "posts"}
-                      </small>
-                    </span>
+                    <b>{c.name}</b>
+                    {c.visibility === "private" && <Icon name="lock" size={12} label="Private" />}
                     <Icon name="chevronRight" />
                   </Link>
                 ))}
@@ -146,17 +131,17 @@ export default async function HomePage() {
             {diary.slice(0, 3).map((d) => {
               const { day, month } = dayMonth(d.publishedAt);
               return (
-                <Link key={d.slug} href="/diary" className="card lift diary-card">
+                <Link key={d.slug} href={d.listed || d.locked ? `/blog/${d.slug}` : "/diary"} prefetch={false} className="card lift diary-card">
                   <span className="date-badge">
                     <b>{day}</b>
                     <small>{month}</small>
                   </span>
                   <span className="stack" style={{ gap: 4 }}>
                     <span style={{ font: "500 18px/1.3 var(--serif)" }}>{d.title}</span>
-                    <span className="private">
+                    {!d.listed && <span className="private">
                       <Icon name="lock" size={13} />
-                      Private
-                    </span>
+                      {d.locked ? "Private" : "Title only"}
+                    </span>}
                   </span>
                 </Link>
               );

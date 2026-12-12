@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { canAccess, canCreate, type Access } from "@ctcd/core/auth/roles";
 import type { AdminUser } from "@ctcd/core/types";
 import { Brand } from "@ctcd/ui/Brand";
 import { Icon, type IconName } from "@ctcd/ui/Icon";
@@ -20,12 +21,12 @@ export function Shell({ admin, webUrl, counts, children }: Props) {
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
 
-  const items: { href: string; label: string; icon: IconName; count?: number; badge?: number }[] = [
-    { href: "/", label: "Dashboard", icon: "dashboard" },
-    { href: "/posts", label: "Posts", icon: "file", count: counts.posts },
-    { href: "/collections", label: "Collections & tags", icon: "folder" },
-    { href: "/comments", label: "Comments", icon: "comment", badge: counts.pending },
-    { href: "/settings", label: "Settings", icon: "gear" },
+  const items: { href: string; label: string; icon: IconName; access: Access; count?: number; badge?: number }[] = [
+    { href: "/", label: "Dashboard", icon: "dashboard", access: "dashboard" },
+    { href: "/posts", label: "Posts", icon: "file", access: "posts", count: counts.posts },
+    { href: "/collections", label: "Collections & tags", icon: "folder", access: "collections" },
+    { href: "/comments", label: "Comments", icon: "comment", access: "moderate_comments", badge: counts.pending },
+    { href: "/settings", label: "Settings", icon: "gear", access: "member" },
   ];
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
@@ -46,12 +47,12 @@ export function Shell({ admin, webUrl, counts, children }: Props) {
         <div className="sidebar__brand between">
           <Brand name="Coder thích chơi đàn" small />
         </div>
-        <Link href="/posts/new" className="btn btn--primary btn--block">
+        {canCreate(admin) && <Link href="/posts/new" className="btn btn--primary btn--block">
           <Icon name="plus" /> New post
-        </Link>
+        </Link>}
         <span className="sidebar__label">Manage</span>
         <nav className="side-nav">
-          {items.map((i) => (
+          {items.filter((i) => canAccess(admin, i.access)).map((i) => (
             <Link key={i.href} href={i.href} aria-current={active(i.href) ? "page" : undefined}>
               <Icon name={i.icon} size={17} />
               <span>{i.label}</span>
@@ -76,7 +77,7 @@ export function Shell({ admin, webUrl, counts, children }: Props) {
               {admin.picture ? <img src={admin.picture} alt="" referrerPolicy="no-referrer" /> : (admin.name || admin.email)[0].toUpperCase()}
             </span>
             <span className="grow">
-              <b>{admin.name || "Admin"}</b>
+              <b>{admin.name || admin.roleName}</b>
               <small>{admin.email}</small>
             </span>
             <ThemeToggle className="icon-btn icon-btn--ghost" />

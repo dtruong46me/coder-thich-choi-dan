@@ -21,8 +21,8 @@ export const env = {
   get revalidateSecret() {
     return process.env.REVALIDATE_SECRET ?? "";
   },
-  get adminEmails() {
-    return list(process.env.ADMIN_EMAILS);
+  get ownerEmail() {
+    return process.env.OWNER_EMAIL?.trim().toLowerCase() || list(process.env.ADMIN_EMAILS)[0] || "";
   },
   get googleClientId() {
     return process.env.GOOGLE_CLIENT_ID ?? "";

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { formatDateTime, readingMinutes, slugify, TYPE_LABEL, VISIBILITY_LABEL } from "@ctcd/core/format";
-import { POST_TYPES, VISIBILITIES, type AdminPost, type Lang, type PostType, type Revision, type Visibility } from "@ctcd/core/types";
+import { readingMinutes, slugify, TYPE_LABEL, VISIBILITY_LABEL } from "@ctcd/core/format";
+import { POST_TYPES, VISIBILITIES, type AdminPost, type Lang, type PostType, type Visibility } from "@ctcd/core/types";
 import { useFeedback } from "@ctcd/ui/feedback";
 import { Icon, type IconName } from "@ctcd/ui/Icon";
 import { Menu } from "@ctcd/ui/Menu";
@@ -83,26 +83,36 @@ const TOOLS: { label: string; icon: IconName; wrap?: [string, string]; line?: st
 
 export function Editor({
   post,
-  revisions,
   collections,
   knownTags,
   webUrl,
   author,
+  canPublish,
+  canDelete,
+  canDuplicate,
+  canEditBlog,
+  canEditDiary,
+  defaultByline,
 }: {
   post: AdminPost | null;
-  revisions: Revision[];
   collections: { id: number; name: string }[];
   knownTags: string[];
   webUrl: string;
   author: string;
+  canPublish: boolean;
+  canDelete: boolean;
+  canDuplicate: boolean;
+  canEditBlog: boolean;
+  canEditDiary: boolean;
+  defaultByline: string;
 }) {
   const router = useRouter();
   const { toast, confirm } = useFeedback();
-  const [draft, setDraft] = useState<Draft>(post ? fromPost(post) : EMPTY);
+  const [draft, setDraft] = useState<Draft>(post ? fromPost(post) : { ...EMPTY, type: canEditBlog ? "article" : "diary", visibility: canEditBlog ? "public" : "private", bodyMd: writeSource({ title: "", subtitle: "", date: "", author: defaultByline }, "") });
   const [updatedAt, setUpdatedAt] = useState(post?.updatedAt);
   const [state, setState] = useState<SaveState>("saved");
   const [error, setError] = useState("");
-  const [slugTouched, setSlugTouched] = useState(!!post?.liveVersion);
+  const [slugTouched, setSlugTouched] = useState(!!post?.publishedAt);
   const [mode, setMode] = useState<"write" | "split" | "preview">("write");
   const [tagDraft, setTagDraft] = useState("");
   const [publishing, setPublishing] = useState(false);
@@ -127,8 +137,6 @@ export function Editor({
           bodyMd: source.date || source.author ? writeSource({ ...source, title: "", subtitle: "" }, source.markdown) : source.markdown };
         if (isNew) {
           const created = await api<{ id: number }>("/posts", "POST", body);
-          // the rest of the fields are saved by the editor of the new post
-          await api(`/posts/${created.id}`, "PATCH", { ...body, slug: undefined });
           router.replace(`/posts/${created.id}`);
           toast("Draft created");
           return true;
@@ -185,8 +193,8 @@ export function Editor({
         if (!(await save())) return;
         if (isNew) return; // the new post page opens; publish from there
       }
-      const { version } = await api<{ version: number }>(`/posts/${post!.id}/publish`, "POST");
-      toast(`Published v${version}. The public site is updated.`);
+      await api(`/posts/${post!.id}/publish`, "POST");
+      toast("Published. The public site is updated.");
       router.refresh();
     } catch (e) {
       toast((e as Error).message, "bad");
@@ -209,7 +217,7 @@ export function Editor({
     if (!post) return;
     const ok = await confirm({
       title: "Delete this post?",
-      body: "The post, its published versions, comments and likes will be deleted. This cannot be undone.",
+      body: "The post, its comments and likes will be deleted. This cannot be undone.",
       confirmLabel: "Delete post",
       danger: true,
     });
@@ -219,27 +227,6 @@ export function Editor({
       setState("saved");
       toast("Post deleted");
       router.push("/posts");
-    } catch (e) {
-      toast((e as Error).message, "bad");
-    }
-  };
-
-  const restore = async (v: Revision) => {
-    if (!post) return;
-    const ok = await confirm({
-      title: `Restore version ${v.version}?`,
-      body: "Its title, excerpt, body and cover replace the current draft. Nothing changes on the site until you publish.",
-      confirmLabel: "Restore into draft",
-    });
-    if (!ok) return;
-    try {
-      await api(`/posts/${post.id}/revisions/${v.version}/restore`, "POST");
-      const { post: fresh } = await api<{ post: AdminPost }>(`/posts/${post.id}`);
-      setDraft(fromPost(fresh));
-      setUpdatedAt(fresh.updatedAt);
-      setState("saved");
-      toast(`Version ${v.version} restored into the draft`);
-      router.refresh();
     } catch (e) {
       toast((e as Error).message, "bad");
     }
@@ -291,8 +278,8 @@ export function Editor({
 
   const source = readSource(draft.bodyMd);
   const words = (source?.markdown ?? "").split(/\s+/).filter(Boolean).length;
-  const live = post?.liveVersion;
   const status = post?.status ?? "draft";
+  const canChangePrivacy = status !== "published" || canPublish;
 
   return (
     <>
@@ -302,7 +289,6 @@ export function Editor({
             <Icon name="arrowLeft" />
           </Link>
           <StatusBadge status={status} />
-          {live && <span className="cell-mono">live v{live}</span>}
           <SaveIndicator state={state} isNew={isNew} error={error} />
         </div>
         <div className="row-wrap">
@@ -320,57 +306,68 @@ export function Editor({
               <button type="button" className="btn btn--sm" onClick={save} disabled={state === "saved" || state === "saving"} title="Ctrl/⌘ + S">
                 Save
               </button>
-              <button type="button" className="btn btn--sm btn--primary" onClick={publish} disabled={publishing}>
-                {publishing && <span className="spinner" />}
-                <Icon name="send" size={14} />
-                {status === "published" ? "Publish changes" : "Publish"}
-              </button>
-              <Menu
-                trigger={(t) => (
-                  <button type="button" className="icon-btn icon-btn--ghost" aria-label="More actions" {...t}>
-                    <Icon name="more" size={18} />
-                  </button>
-                )}
-              >
-                {(close) => (
-                  <>
-                    {status === "published" && (
-                      <button type="button" className="menu-item" onClick={() => (close(), action("Moved to drafts. It is no longer public.", () => api(`/posts/${post!.id}/status`, "POST", { status: "draft" })))}>
-                        <Icon name="eye" /> Unpublish
-                      </button>
-                    )}
-                    {status !== "archived" ? (
-                      <button type="button" className="menu-item" onClick={() => (close(), action("Archived", () => api(`/posts/${post!.id}/status`, "POST", { status: "archived" })))}>
-                        <Icon name="archive" /> Archive
-                      </button>
-                    ) : (
-                      <button type="button" className="menu-item" onClick={() => (close(), action("Back in drafts", () => api(`/posts/${post!.id}/status`, "POST", { status: "draft" })))}>
-                        <Icon name="refresh" /> Restore from archive
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="menu-item"
-                      onClick={async () => {
-                        close();
-                        try {
-                          const { id } = await api<{ id: number }>(`/posts/${post!.id}/duplicate`, "POST");
-                          toast("Duplicated as a private draft");
-                          router.push(`/posts/${id}`);
-                        } catch (e) {
-                          toast((e as Error).message, "bad");
-                        }
-                      }}
-                    >
-                      <Icon name="copy" /> Duplicate
+              {canPublish && (
+                <button type="button" className="btn btn--sm btn--primary" onClick={publish} disabled={publishing}>
+                  {publishing && <span className="spinner" />}
+                  <Icon name="send" size={14} />
+                  {status === "published" ? "Publish changes" : "Publish"}
+                </button>
+              )}
+              {(canPublish || canDelete || canDuplicate) && (
+                <Menu
+                  trigger={(t) => (
+                    <button type="button" className="icon-btn icon-btn--ghost" aria-label="More actions" {...t}>
+                      <Icon name="more" size={18} />
                     </button>
-                    <div className="menu-sep" />
-                    <button type="button" className="menu-item menu-item--danger" onClick={() => (close(), remove())}>
-                      <Icon name="trash" /> Delete post
-                    </button>
-                  </>
-                )}
-              </Menu>
+                  )}
+                >
+                  {(close) => (
+                    <>
+                      {canPublish && (
+                        <>
+                          {status === "published" && (
+                            <button type="button" className="menu-item" onClick={() => (close(), action("Moved to drafts. It is no longer public.", () => api(`/posts/${post!.id}/status`, "POST", { status: "draft" })))}>
+                              <Icon name="eye" /> Unpublish
+                            </button>
+                          )}
+                          {status !== "archived" ? (
+                            <button type="button" className="menu-item" onClick={() => (close(), action("Archived", () => api(`/posts/${post!.id}/status`, "POST", { status: "archived" })))}>
+                              <Icon name="archive" /> Archive
+                            </button>
+                          ) : (
+                            <button type="button" className="menu-item" onClick={() => (close(), action("Back in drafts", () => api(`/posts/${post!.id}/status`, "POST", { status: "draft" })))}>
+                              <Icon name="refresh" /> Restore from archive
+                            </button>
+                          )}
+                        </>
+                      )}
+                      {canDuplicate && (
+                        <button
+                          type="button"
+                          className="menu-item"
+                          onClick={async () => {
+                            close();
+                            try {
+                              const { id } = await api<{ id: number }>(`/posts/${post!.id}/duplicate`, "POST");
+                              toast("Duplicated as a private draft");
+                              router.push(`/posts/${id}`);
+                            } catch (e) {
+                              toast((e as Error).message, "bad");
+                            }
+                          }}
+                        >
+                          <Icon name="copy" /> Duplicate
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button type="button" className="menu-item menu-item--danger" onClick={() => (close(), remove())}>
+                          <Icon name="trash" /> Delete post
+                        </button>
+                      )}
+                    </>
+                  )}
+                </Menu>
+              )}
             </>
           )}
         </div>
@@ -435,15 +432,15 @@ export function Editor({
             <h2>Visibility</h2>
             <div role="radiogroup" aria-label="Visibility" className="segmented">
               {VISIBILITIES.map((v) => (
-                <button key={v} type="button" role="radio" aria-checked={draft.visibility === v} onClick={() => set("visibility", v)}>
+                <button key={v} type="button" role="radio" aria-checked={draft.visibility === v} disabled={!canChangePrivacy} onClick={() => set("visibility", v)}>
                   {VISIBILITY_LABEL[v]}
                 </button>
               ))}
             </div>
-            <p className="hint">{VIS_HELP[draft.visibility]}</p>
+            <p className="hint">{canChangePrivacy ? VIS_HELP[draft.visibility] : "Publishing permission is required to change who can see this post."}</p>
             {draft.visibility === "private" && (
               <label className="check">
-                <input type="checkbox" checked={draft.metaPublic} onChange={(e) => set("metaPublic", e.target.checked)} />
+                <input type="checkbox" checked={draft.metaPublic} disabled={!canChangePrivacy} onChange={(e) => set("metaPublic", e.target.checked)} />
                 <span>
                   Show title and date publicly
                   <small>Used by diary entries.</small>
@@ -482,7 +479,7 @@ export function Editor({
               />
               <span className="hint" style={{ wordBreak: "break-all" }}>
                 {webUrl.replace(/^https?:\/\//, "")}/blog/{draft.slug || "…"}
-                {live && " · changing it breaks old links"}
+                {post?.publishedAt && " · changing it breaks old links"}
               </span>
             </div>
             <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
@@ -490,8 +487,8 @@ export function Editor({
                 <label htmlFor="type" className="label">
                   Type
                 </label>
-                <select id="type" className="input" value={draft.type} onChange={(e) => set("type", e.target.value as PostType)}>
-                  {POST_TYPES.map((t) => (
+                <select id="type" className="input" value={draft.type} disabled={!canChangePrivacy} onChange={(e) => set("type", e.target.value as PostType)}>
+                  {POST_TYPES.filter((t) => t === "diary" ? canEditDiary : canEditBlog).map((t) => (
                     <option key={t} value={t}>
                       {TYPE_LABEL[t]}
                     </option>
@@ -512,7 +509,7 @@ export function Editor({
               <label htmlFor="coll" className="label">
                 Collection
               </label>
-              <select id="coll" className="input" value={draft.collectionId ?? ""} onChange={(e) => set("collectionId", e.target.value ? Number(e.target.value) : null)}>
+              <select id="coll" className="input" value={draft.collectionId ?? ""} disabled={!canChangePrivacy} onChange={(e) => set("collectionId", e.target.value ? Number(e.target.value) : null)}>
                 <option value="">No collection</option>
                 {collections.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -587,36 +584,6 @@ export function Editor({
               </>
             )}
           </section>
-
-          {!isNew && (
-            <section className="card panel">
-              <div className="panel__head">
-                <h2>Published versions</h2>
-                <span className="cell-mono">{revisions.length}</span>
-              </div>
-              {revisions.length === 0 ? (
-                <p className="hint">Not published yet. Each publish keeps a version you can restore.</p>
-              ) : (
-                <ul className="list versions">
-                  {revisions.map((v) => (
-                    <li key={v.version}>
-                      <span className="mono" style={{ fontWeight: 600, width: 28 }}>
-                        v{v.version}
-                      </span>
-                      <span className="grow muted">{formatDateTime(v.publishedAt)}</span>
-                      {v.live ? (
-                        <span className="badge badge--ok">Live</span>
-                      ) : (
-                        <button type="button" className="btn btn--xs" onClick={() => restore(v)}>
-                          Restore
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
         </div>
       </div>
     </>

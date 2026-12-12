@@ -1,4 +1,5 @@
 // Shared domain types. Values match the CHECK constraints in db/migrations.
+import type { ProfileLink } from "./profile-links";
 
 export type Lang = "vi" | "en";
 export type PostType = "article" | "tutorial" | "essay" | "note" | "diary";
@@ -13,7 +14,7 @@ export const VISIBILITIES: Visibility[] = ["public", "unlisted", "private"];
 export const COMMENT_STATUSES: CommentStatus[] = ["pending", "approved", "hidden", "spam"];
 export const COLLECTION_ICONS: CollectionIcon[] = ["code", "graph", "music", "book", "folder"];
 
-/** A post as the public site sees it (content from the live revision). */
+/** A post as the public site sees it (content from the published copy). */
 export type PublicPost = {
   id: number;
   slug: string;
@@ -35,7 +36,14 @@ export type PublicPostFull = PublicPost & {
   preview?: { status: PostStatus; visibility: Visibility; draft: boolean };
 };
 
-export type DiaryEntry = { slug: string; title: string; publishedAt: string };
+export type DiaryEntry = {
+  slug: string;
+  title: string;
+  publishedAt: string;
+  collectionSlug: string | null;
+  listed: boolean;
+  locked: boolean;
+};
 
 export type PublicCollection = {
   slug: string;
@@ -75,17 +83,14 @@ export type AdminPost = {
   collectionId: number | null;
   collectionName: string | null;
   tags: string[];
-  liveVersion: number | null;
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
-  /** Draft differs from the live revision. */
+  /** Draft differs from the published copy. */
   hasUnpublishedChanges: boolean;
   comments: number;
   likes: number;
 };
-
-export type Revision = { version: number; title: string; publishedAt: string; live: boolean };
 
 export type AdminCollection = {
   id: number;
@@ -93,12 +98,10 @@ export type AdminCollection = {
   name: string;
   description: string;
   icon: CollectionIcon;
-  parentId: number | null;
   visibility: "public" | "private";
   titlesPublic: boolean;
   position: number;
   posts: number;
-  depth: number;
   updatedAt: string;
 };
 
@@ -135,7 +138,7 @@ export type ProfileSettings = {
   fullName: string;
   handle: string;
   email: string;
-  github: string;
+  links: ProfileLink[];
   intro: string;
   bio: string;
   facts: ProfileFact[];
@@ -144,11 +147,27 @@ export type ProfileSettings = {
 export type CurrentlySettings = { show: boolean; items: { label: string; value: string }[] };
 export type CommentSettings = { allow: boolean; anonymous: boolean; review: boolean; likes: boolean };
 
+export type HomeSettings = {
+  headline: string;
+  intro: string;
+  showHeadline: boolean;
+  showIntro: boolean;
+  showLatestPost: boolean;
+  showCv: boolean;
+  showTerminal: boolean;
+};
+
 export type Settings = {
   site: SiteSettings;
+  home: HomeSettings;
   profile: ProfileSettings;
   currently: CurrentlySettings;
   comments: CommentSettings;
 };
 
-export type AdminUser = { email: string; name: string; picture: string };
+export type Permission =
+  | "write_posts" | "manage_posts" | "publish_posts" | "delete_posts" | "private_posts"
+  | "read_diary" | "manage_diary" | "manage_collections" | "moderate_comments" | "manage_settings";
+export type TeamRole = { id: string; name: string; permissions: Permission[] };
+export type TeamMember = { email: string; role: string };
+export type AdminUser = TeamMember & { name: string; picture: string; roleName: string; permissions: Permission[] };

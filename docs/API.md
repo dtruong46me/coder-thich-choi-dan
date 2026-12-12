@@ -102,6 +102,6 @@ curl -X POST -H "Cookie: $C" -H "Origin: http://localhost:3001" http://localhost
    Hàm ghi trả về `{ data, tags }`, trong đó `tags` là các cache tag public cần làm mới (xem `cache.ts`).
 2. Route trong `apps/admin/app/api/.../route.ts`:
    ```ts
-   export const POST = (req: Request) => adminRoute(req, async () => mutate(myMutation(await readJson(req))));
+   export const POST = (req: Request) => adminRoute(req, "admin", async () => mutate(myMutation(await readJson(req))));
    ```
    `adminRoute` lo đăng nhập + chống CSRF, `mutate` lo làm mới cache.

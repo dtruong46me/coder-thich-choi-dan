@@ -22,7 +22,7 @@ export default async function CollectionsPage() {
       )}
       <div className="coll-grid">
         {collections.map((c) => (
-          <Link key={c.slug} href={collectionHref(c.slug)} className="card lift coll-card">
+          <Link key={c.slug} href={collectionHref(c)} className="card lift coll-card">
             <CollectionIcon icon={c.icon} large />
             <h2>{c.name}</h2>
             <p>{c.description}</p>

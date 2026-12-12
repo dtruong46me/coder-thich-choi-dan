@@ -2,19 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { env } from "@ctcd/core/env";
+import { loginUrl } from "@ctcd/core/auth/login-destination";
 import { formatDate, STATUS_LABEL, VISIBILITY_LABEL } from "@ctcd/core/format";
 import { headings, parseMarkdown } from "@ctcd/core/markdown";
 import { hasLiked } from "@ctcd/core/mutations/public";
-import { getPostPreview } from "@ctcd/core/queries/public";
+import { getMemberPost, getPostPreview } from "@ctcd/core/queries/public";
 import type { PublicComment } from "@ctcd/core/types";
 import { Icon } from "@ctcd/ui/Icon";
 import { ArticleContent } from "@ctcd/ui/ArticleContent";
 import { readSource } from "@ctcd/core/post-source";
 import { CommentForm } from "@/components/CommentForm";
+import { collectionHref } from "@/components/CollectionIcon";
 import { CopyLinkButton, LikeButton } from "@/components/PostActions";
 import { Tag } from "@/components/PostList";
 import { ReadingProgress, Toc } from "@/components/Reading";
-import { getComments, getOlderPost, getPost, getSettings } from "@/lib/data";
+import { getComments, getLockedDiaryEntry, getOlderPost, getPost, getSettings } from "@/lib/data";
 import { getAdmin, getVisitorId } from "@/lib/viewer";
 
 type Params = Promise<{ slug: string }>;
@@ -22,17 +24,20 @@ type Params = Promise<{ slug: string }>;
 /** The live post, or for the signed-in owner, the current draft (preview). */
 async function load(slug: string) {
   const admin = await getAdmin();
-  if (admin) {
-    const preview = await getPostPreview(slug);
-    // show the draft only if it differs from what's public (or nothing is public)
-    if (preview?.preview?.draft) return { post: preview, admin };
-  }
-  return { post: await getPost(slug), admin };
+  const editable = admin ? await getPostPreview(slug, admin) : null;
+  if (editable?.preview?.draft) return { post: editable, canEdit: true, protectedPost: true };
+  const published = await getPost(slug);
+  if (published) return { post: published, canEdit: !!editable, protectedPost: false };
+  return { post: admin ? await getMemberPost(slug, admin) : null, canEdit: !!editable, protectedPost: true };
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const post = await getPost((await params).slug);
-  if (!post) return { title: "Not found" };
+  const { slug } = await params;
+  const post = await getPost(slug);
+  if (!post) {
+    const entry = await getLockedDiaryEntry(slug);
+    return entry ? { title: entry.title, robots: { index: false } } : { title: "Not found" };
+  }
   return {
     title: post.title,
     description: post.excerpt,
@@ -42,17 +47,42 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function PostPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const { post, admin } = await load(slug);
-  if (!post) notFound();
+  const { post, canEdit, protectedPost } = await load(slug);
+  if (!post) {
+    const entry = await getLockedDiaryEntry(slug);
+    if (!entry) notFound();
+    const signedIn = !!(await getAdmin());
+    return (
+      <main className="container">
+        <header className="page-head">
+          <h1 className="page-title">{entry.title}</h1>
+          <p className="page-lead"><time dateTime={entry.publishedAt}>{formatDate(entry.publishedAt)}</time></p>
+        </header>
+        <section className="card locked-entry" aria-labelledby="locked-entry-heading">
+          <Icon name="lock" size={22} />
+          <div className="stack">
+            <h2 id="locked-entry-heading" className="h2">{signedIn ? "This entry is private" : "Sign in to read this entry"}</h2>
+            <p className="muted">
+              {signedIn ? "Your account doesn’t have access to this entry. Ask the site owner for access." : "Use the Google account that has been given access to Diary."}
+            </p>
+            <div className="row-wrap">
+              {!signedIn && <a className="btn btn--primary" href={loginUrl(slug).href}>Sign in</a>}
+              <Link className="btn" href="/diary">Back to Diary</Link>
+            </div>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   const isPreview = !!post.preview;
   const [settings, comments, older, visitor] = await Promise.all([
     getSettings(),
-    isPreview ? Promise.resolve<PublicComment[]>([]) : getComments(slug, post.id),
+    protectedPost ? Promise.resolve<PublicComment[]>([]) : getComments(slug, post.id),
     getOlderPost(post.publishedAt),
     getVisitorId(),
   ]);
-  const liked = visitor && !isPreview ? await hasLiked(post.id, visitor) : false;
+  const liked = visitor && !protectedPost ? await hasLiked(post.id, visitor) : false;
   const source = readSource(post.bodyMd);
   const markdown = source?.markdown ?? post.bodyMd;
   const blocks = parseMarkdown(markdown);
@@ -78,17 +108,9 @@ export default async function PostPage({ params }: { params: Params }) {
         )}
         <div className="article-layout" style={{ paddingTop: isPreview ? 24 : undefined }}>
           <article className="article" id="article">
-            <nav aria-label="Path" className="crumbs">
-              <Link href="/">~</Link>
-              <span className="crumbs__sep">/</span>
-              <Link href="/blog">blog</Link>
-              <span className="crumbs__sep">/</span>
-              <span aria-current="page">{post.slug}</span>
-            </nav>
-
             <ArticleContent title={post.title} subtitle={post.excerpt} date={source?.date || post.publishedAt}
               author={source?.author || profile.handle || profile.author} markdown={markdown} cover={post.cover}
-              collection={post.collection && <Link href={`/blog?collection=${post.collection.slug}`}>{post.collection.name}</Link>} />
+              collection={post.collection && <Link href={collectionHref(post.collection)}>{post.collection.name}</Link>} />
 
             {post.tags.length > 0 && (
               <div className="tags" style={{ marginTop: 32 }}>
@@ -99,9 +121,9 @@ export default async function PostPage({ params }: { params: Params }) {
             )}
 
             <div className="article__actions">
-              <LikeButton slug={post.slug} count={post.likes} liked={liked} enabled={cs.likes && !isPreview} />
+              {!protectedPost && <LikeButton slug={post.slug} count={post.likes} liked={liked} enabled={cs.likes} />}
               <div className="row">
-                {admin && (
+                {canEdit && (
                   <a href={`${env.adminUrl}/posts/${post.id}`} className="btn">
                     <Icon name="pencil" /> Edit
                   </a>
@@ -122,7 +144,7 @@ export default async function PostPage({ params }: { params: Params }) {
               </nav>
             )}
 
-            {!isPreview && (
+            {!protectedPost && (
               <section id="comments" aria-labelledby="ct" className="comments">
                 <h2 id="ct">
                   {comments.length} {comments.length === 1 ? "comment" : "comments"}
@@ -148,7 +170,7 @@ export default async function PostPage({ params }: { params: Params }) {
             )}
           </article>
 
-          <Toc items={[...toc, ...(isPreview ? [] : [{ id: "comments", text: "Comments" }])]} />
+          <Toc items={[...toc, ...(protectedPost ? [] : [{ id: "comments", text: "Comments" }])]} />
         </div>
       </main>
     </>

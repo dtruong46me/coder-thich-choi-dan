@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@ctcd/ui/Icon";
+import { hasPermission } from "@ctcd/core/auth/roles";
+import { listPrivateBlogPosts } from "@ctcd/core/queries/public";
 import { BlogExplorer } from "@/components/BlogExplorer";
+import { collectionHref } from "@/components/CollectionIcon";
+import { PostRow } from "@/components/PostList";
 import { getCollections, getPosts, getSettings, getTags } from "@/lib/data";
+import { getAdmin } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Blog" };
 
 type Search = Promise<{ tag?: string; collection?: string; q?: string }>;
 
 export default async function BlogPage({ searchParams }: { searchParams: Search }) {
-  const [sp, posts, tags, collections, settings] = await Promise.all([searchParams, getPosts(), getTags(), getCollections(), getSettings()]);
+  const privatePosts = getAdmin().then((user) => user && hasPermission(user, "private_posts") ? listPrivateBlogPosts(user) : []);
+  const [sp, posts, tags, collections, settings, memberPosts] = await Promise.all([searchParams, getPosts(), getTags(), getCollections(), getSettings(), privatePosts]);
 
   // series card: the featured collection's posts, oldest first
   const series = collections.find((c) => c.slug === settings.site.featuredCollection);
@@ -32,7 +38,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Search 
               </li>
             ))}
           </ol>
-          <Link href={`/blog?collection=${series.slug}`} className="link">
+          <Link href={collectionHref(series)} className="link">
             See the whole series
             <Icon name="arrowRight" size={15} />
           </Link>
@@ -65,6 +71,12 @@ export default async function BlogPage({ searchParams }: { searchParams: Search 
           pageSize={settings.site.postsPerPage}
         />
       </div>
+      {memberPosts.length > 0 && (
+        <section className="member-posts" aria-labelledby="private-posts">
+          <h2 className="h2" id="private-posts">Private posts</h2>
+          {memberPosts.map((post) => <PostRow key={post.id} post={post} />)}
+        </section>
+      )}
     </main>
   );
 }

@@ -4,4 +4,4 @@ import { duplicatePost } from "@ctcd/core/mutations/admin";
 import { adminRoute, mutate } from "@/lib/route";
 
 export const POST = (req: Request, { params }: { params: Promise<{ id: string }> }) =>
-  adminRoute(req, async () => mutate(duplicatePost(idParam((await params).id)), 201));
+  adminRoute(req, "posts", async (admin) => mutate(duplicatePost(idParam((await params).id), admin), 201));

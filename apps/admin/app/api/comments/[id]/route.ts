@@ -1,3 +1,4 @@
+import { canManageAllContent } from "@ctcd/core/auth/roles";
 // PATCH  /api/comments/:id   { status }
 // DELETE /api/comments/:id   delete with its replies
 import { idParam, readJson } from "@ctcd/core/http";
@@ -6,5 +7,5 @@ import { adminRoute, mutate } from "@/lib/route";
 
 type Ctx = { params: Promise<{ id: string }> };
 export const PATCH = (req: Request, { params }: Ctx) =>
-  adminRoute(req, async () => mutate(setCommentStatus(idParam((await params).id), (await readJson(req)).status)));
-export const DELETE = (req: Request, { params }: Ctx) => adminRoute(req, async () => mutate(deleteComment(idParam((await params).id))));
+  adminRoute(req, "moderate_comments", async (admin) => mutate(setCommentStatus(idParam((await params).id), (await readJson(req)).status, canManageAllContent(admin))));
+export const DELETE = (req: Request, { params }: Ctx) => adminRoute(req, "moderate_comments", async (admin) => mutate(deleteComment(idParam((await params).id), canManageAllContent(admin))));

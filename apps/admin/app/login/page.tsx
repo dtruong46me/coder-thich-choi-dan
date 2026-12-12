@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { callbackUrl } from "@ctcd/core/auth/google";
+import { afterLoginUrl, loginPost } from "@ctcd/core/auth/login-destination";
+import { getOwnerEmail } from "@ctcd/core/auth/team";
 import { env } from "@ctcd/core/env";
 import { Brand } from "@ctcd/ui/Brand";
 import { Icon } from "@ctcd/ui/Icon";
@@ -18,10 +20,13 @@ const GoogleLogo = () => (
   </svg>
 );
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; signedOut?: string }> }) {
-  if (await getAdmin()) redirect("/");
-  const { error, signedOut } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; signedOut?: string; post?: string }> }) {
+  const { error, signedOut, post: requestedPost } = await searchParams;
+  const post = loginPost(requestedPost);
+  if (await getAdmin()) redirect(afterLoginUrl(post).href);
+  const postQuery = post ? `?${new URLSearchParams({ post })}` : "";
   const google = env.googleConfigured;
+  const owner = env.devLogin ? await getOwnerEmail() : null;
 
   return (
     <main className="login">
@@ -31,7 +36,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <div>
             <h1>Sign in</h1>
             <p className="muted" style={{ marginTop: 6, fontSize: 14 }}>
-              Admin access for the site owner.
+              {post ? "Sign in with the Google account that has access to this post." : "Sign in with the Google account your site owner added."}
             </p>
           </div>
 
@@ -49,7 +54,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           )}
 
           {google ? (
-            <a href="/api/auth/google" className="btn google-btn">
+            <a href={`/api/auth/google${postQuery}`} className="btn google-btn">
               <GoogleLogo /> Continue with Google
             </a>
           ) : (
@@ -74,9 +79,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           {env.devLogin && (
             <>
               <div className="divider">development only</div>
-              <form method="post" action="/api/auth/dev">
+              <form method="post" action={`/api/auth/dev${postQuery}`}>
                 <button type="submit" className="btn btn--block">
-                  <Icon name="user" /> Continue as {env.adminEmails[0] ?? "admin"}
+                  <Icon name="user" /> Continue as {owner || "owner"}
                 </button>
               </form>
               <p className="hint" style={{ marginTop: -8 }}>
@@ -86,7 +91,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           )}
         </div>
         <div className="row">
-          <a href={env.webUrl} className="row muted" style={{ fontSize: 14 }}>
+          <a href={post ? afterLoginUrl(post).href : env.webUrl} className="row muted" style={{ fontSize: 14 }}>
             <Icon name="chevronLeft" /> Back to the site
           </a>
           <ThemeToggle />

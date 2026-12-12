@@ -5,5 +5,5 @@ import { createPost } from "@ctcd/core/mutations/admin";
 import { listAdminPosts } from "@ctcd/core/queries/admin";
 import { adminRoute, mutate } from "@/lib/route";
 
-export const GET = (req: Request) => adminRoute(req, async () => ({ posts: await listAdminPosts() }));
-export const POST = (req: Request) => adminRoute(req, async () => mutate(createPost(await readJson(req)), 201));
+export const GET = (req: Request) => adminRoute(req, "posts", async (admin) => ({ posts: await listAdminPosts(admin) }));
+export const POST = (req: Request) => adminRoute(req, "posts", async (admin) => mutate(createPost(await readJson(req), admin), 201));

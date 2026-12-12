@@ -1,43 +1,59 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { canCreate, canManageAllContent, hasPermission } from "@ctcd/core/auth/roles";
 import { env } from "@ctcd/core/env";
-import { getAdminPost, listAdminTags, listCollectionTree, listRevisions } from "@ctcd/core/queries/admin";
-import { getSettings } from "@ctcd/core/queries/public";
+import { getAdminPost, listAdminTags, listAdminCollections } from "@ctcd/core/queries/admin";
+import { getSettings, listTags } from "@ctcd/core/queries/public";
 import { Editor } from "@/components/Editor";
+import { requireAdmin } from "@/lib/session";
 
 type Params = Promise<{ id: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params;
+  const admin = await requireAdmin("posts");
   if (id === "new") return { title: "New post" };
-  const post = Number(id) > 0 ? await getAdminPost(Number(id)) : null;
+  const post = Number.isInteger(Number(id)) && Number(id) > 0 ? await getAdminPost(Number(id), admin) : null;
   return { title: post ? `Edit: ${post.title || "Untitled"}` : "Post not found" };
 }
 
 export default async function EditPostPage({ params }: { params: Params }) {
   const { id } = await params;
+  const admin = await requireAdmin("posts");
+  const canWriteBlog = hasPermission(admin, "write_posts");
+  const canEditDiary = hasPermission(admin, "manage_diary");
+  const canEditBlog = hasPermission(admin, "manage_posts");
   const isNew = id === "new";
+  if (isNew && !canCreate(admin)) notFound();
   const postId = Number(id);
   if (!isNew && !(Number.isInteger(postId) && postId > 0)) notFound();
 
-  const [post, collections, tags, revisions, settings] = await Promise.all([
-    isNew ? null : getAdminPost(postId),
-    listCollectionTree(),
-    listAdminTags(),
-    isNew ? [] : listRevisions(postId),
+  const [post, collections, tags, settings] = await Promise.all([
+    isNew ? null : getAdminPost(postId, admin),
+    listAdminCollections(),
+    canManageAllContent(admin) ? listAdminTags().then((rows) => rows.map((row) => row.slug)) : listTags().then((rows) => rows.map((row) => row.tag)),
     getSettings(),
   ]);
   if (!isNew && !post) notFound();
+  const availableCollections = collections.filter((c) =>
+    c.visibility === "public" || c.id === post?.collectionId || hasPermission(admin, "private_posts") ||
+    (canEditDiary && c.titlesPublic),
+  );
 
   return (
     <Editor
       key={post?.id ?? "new"}
       post={post}
-      revisions={revisions}
-      collections={collections.map((c) => ({ id: c.id, name: `${"— ".repeat(c.depth)}${c.name}` }))}
-      knownTags={tags.map((t) => t.slug)}
+      collections={availableCollections.map((c) => ({ id: c.id, name: c.name }))}
+      knownTags={tags}
       webUrl={env.webUrl}
       author={settings.profile.handle || settings.profile.author}
+      defaultByline={admin.role === "owner" ? "" : admin.name || admin.email.split("@")[0]}
+      canPublish={hasPermission(admin, "publish_posts")}
+      canDelete={hasPermission(admin, "delete_posts")}
+      canDuplicate={post?.type === "diary" ? canEditDiary : canWriteBlog}
+      canEditBlog={isNew ? canWriteBlog : canEditBlog || post?.type !== "diary"}
+      canEditDiary={canEditDiary}
     />
   );
 }

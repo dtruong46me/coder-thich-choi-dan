@@ -4,7 +4,7 @@ import { deleteOtherSessions, SESSION_COOKIE } from "@ctcd/core/auth/session";
 import { adminRoute } from "@/lib/route";
 
 export const DELETE = (req: Request) =>
-  adminRoute(req, async (admin) => {
+  adminRoute(req, "member", async (admin) => {
     await deleteOtherSessions(admin.email, (await cookies()).get(SESSION_COOKIE)!.value);
     return { ok: true };
   });

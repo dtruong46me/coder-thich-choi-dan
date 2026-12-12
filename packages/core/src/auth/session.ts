@@ -5,15 +5,16 @@ import { createHash, randomBytes } from "node:crypto";
 import { one, query } from "../db";
 import { env } from "../env";
 import type { AdminUser } from "../types";
+import { getTeamRole } from "./team";
 
 export const SESSION_COOKIE = "ctcd_session";
 const DAYS = 30;
 
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
-export const isAllowedAdmin = (email: string) => env.adminEmails.includes(email.trim().toLowerCase());
+type Identity = Pick<AdminUser, "email" | "name" | "picture">;
 
-export async function createSession(user: AdminUser): Promise<{ token: string; expires: Date }> {
+export async function createSession(user: Identity): Promise<{ token: string; expires: Date }> {
   const token = randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + DAYS * 86_400_000);
   await query(`INSERT INTO sessions (id, email, name, picture, expires_at) VALUES ($1, $2, $3, $4, $5)`, [
@@ -28,14 +29,16 @@ export async function createSession(user: AdminUser): Promise<{ token: string; e
   return { token, expires };
 }
 
-/** The signed-in admin for a cookie value, or null. Re-checks ADMIN_EMAILS every time. */
+/** The signed-in member and their current role. */
 export async function getSessionUser(token: string | undefined): Promise<AdminUser | null> {
   if (!token || token.length > 100) return null;
-  const row = await one<AdminUser>(
+  const row = await one<Identity>(
     "SELECT email, name, picture FROM sessions WHERE id = $1 AND expires_at > now()",
     [hash(token)],
   );
-  return row && isAllowedAdmin(row.email) ? row : null;
+  if (!row) return null;
+  const role = await getTeamRole(row.email);
+  return role ? { ...row, role: role.id, roleName: role.name, permissions: role.permissions } : null;
 }
 
 export async function deleteSession(token: string | undefined) {

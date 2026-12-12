@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-const BANNER = String.raw` _          _ _
-| |__   ___| | | ___
-| '_ \ / _ \ | |/ _ \
-| | | |  __/ | | (_) |
-|_| |_|\___|_|_|\___/`;
+const BOOT_COMMAND = "hello";
+const GREETING = "Hi, I'm Dinh Truong Phan, a coder who likes playing music.";
+const BOOT_LENGTH = BOOT_COMMAND.length + GREETING.length;
 
 const Prompt = () => (
   <span>
@@ -22,15 +20,80 @@ type Props = {
   practicing?: string;
 };
 
-/** The home page terminal: type a command or tap one of the buttons. */
 export function Terminal({ posts, whoami, practicing }: Props) {
   const [lines, setLines] = useState<{ id: number; node: ReactNode }[]>([]);
   const [value, setValue] = useState("");
   const [history, setHistory] = useState<string[]>([]);
   const [cursor, setCursor] = useState(-1);
+  const [bootLength, setBootLength] = useState(0);
+  const [showIntro, setShowIntro] = useState(true);
+  const [caret, setCaret] = useState({ position: 0, scroll: 0, selection: false });
   const nextId = useRef(0);
+  const bootTimer = useRef<number | undefined>(undefined);
   const screen = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const booting = bootLength < BOOT_LENGTH;
+
+  const focusTerminal = useCallback(() => {
+    if (!input.current) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== input.current) previousFocus.current = active;
+    input.current.focus();
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          event.defaultPrevented || event.isComposing) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, dialog[open]"))) return;
+      event.preventDefault();
+      focusTerminal();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focusTerminal]);
+
+  const leaveTerminal = () => {
+    input.current?.blur();
+    previousFocus.current?.focus({ preventScroll: true });
+    previousFocus.current = null;
+  };
+
+  useEffect(() => {
+    let length = 0;
+    const type = () => {
+      length += 1;
+      setBootLength(length);
+      if (length < BOOT_LENGTH) {
+        const delay = length < BOOT_COMMAND.length ? 105 : length === BOOT_COMMAND.length ? 230 : 18;
+        bootTimer.current = window.setTimeout(type, delay);
+      }
+    };
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bootTimer.current = window.setTimeout(reducedMotion ? () => setBootLength(BOOT_LENGTH) : type, reducedMotion ? 0 : 180);
+    return () => window.clearTimeout(bootTimer.current);
+  }, []);
+
+  const finishBoot = () => {
+    if (!booting) return;
+    window.clearTimeout(bootTimer.current);
+    setBootLength(BOOT_LENGTH);
+  };
+
+  const syncCaret = (element: HTMLInputElement) => {
+    const position = element.selectionStart ?? element.value.length;
+    const scroll = element.scrollLeft;
+    const selection = position !== element.selectionEnd;
+    setCaret((previous) => previous.position === position && previous.scroll === scroll && previous.selection === selection
+      ? previous
+      : { position, scroll, selection });
+  };
+
+  useLayoutEffect(() => {
+    if (input.current) syncCaret(input.current);
+  }, [value]);
 
   useEffect(() => {
     screen.current?.scrollTo({ top: screen.current.scrollHeight, behavior: "smooth" });
@@ -50,11 +113,18 @@ export function Terminal({ posts, whoami, practicing }: Props) {
     switch (cmd) {
       case "":
         return;
+      case "hello":
+        return push(<div>{GREETING}</div>);
       case "help":
         return push(
           <div className="terminal__dim">
-            commands: <span className="tk-ty">help</span> · <span className="tk-ty">ls posts</span> · <span className="tk-ty">whoami</span> ·{" "}
-            <span className="tk-ty">play</span> · <span className="tk-ty">clear</span>
+            <div>Commands</div>
+            <div><span className="tk-ty">hello</span> Show the greeting</div>
+            <div><span className="tk-ty">ls posts</span> List recent blog posts</div>
+            <div><span className="tk-ty">whoami</span> About the author</div>
+            <div><span className="tk-ty">play</span> Show what I’m practicing</div>
+            <div><span className="tk-ty">clear</span> Clear the terminal</div>
+            <div><kbd className="kbd">Esc</kbd> Leave the terminal</div>
           </div>,
         );
       case "ls":
@@ -75,6 +145,7 @@ export function Terminal({ posts, whoami, practicing }: Props) {
       case "play":
         return push(<div className="tk-ty">♪ {practicing || "Something on the guitar"}. Imagine it, the speakers are off.</div>);
       case "clear":
+        setShowIntro(false);
         return setLines([]);
       default:
         return push(
@@ -86,7 +157,12 @@ export function Terminal({ posts, whoami, practicing }: Props) {
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      setCursor(-1);
+      leaveTerminal();
+    } else if (e.key === "Enter" && !e.altKey) {
       run(value);
       setValue("");
     } else if (e.key === "ArrowUp" && history.length) {
@@ -103,53 +179,76 @@ export function Terminal({ posts, whoami, practicing }: Props) {
   };
 
   return (
-    <section aria-label="Interactive terminal" className="terminal">
-      <div className="terminal__bar">
-        <div aria-hidden="true" className="terminal__lights">
-          <span style={{ background: "#e0684b" }} />
-          <span style={{ background: "#e0b04b" }} />
-          <span style={{ background: "#6db36a" }} />
-        </div>
-        <span style={{ flex: 1, textAlign: "center" }}>dinhtruong@coderthichchoidan: ~</span>
-        <span>zsh</span>
+    <div className="terminal-widget">
+      <div className="terminal-keys">
+        <span><kbd className="kbd">:</kbd> Open site shortcuts</span>
+        <button type="button" onClick={focusTerminal} aria-keyshortcuts="Alt+Enter">
+          <kbd className="kbd">Alt + Enter</kbd> Focus terminal
+        </button>
       </div>
-      <div className="terminal__screen" ref={screen} onClick={() => input.current?.focus({ preventScroll: true })}>
-        <div>
-          <Prompt /> hello
+      <section aria-label="Interactive terminal" className="terminal">
+        <div className="terminal__bar">
+          <div aria-hidden="true" className="terminal__lights">
+            <span style={{ background: "#e0684b" }} />
+            <span style={{ background: "#e0b04b" }} />
+            <span style={{ background: "#6db36a" }} />
+          </div>
+          <span style={{ flex: 1, textAlign: "center" }}>dinhtruong@coderthichchoidan: ~</span>
+          <span>zsh</span>
         </div>
-        <pre>{BANNER}</pre>
-        <div>Hi, I&apos;m Dinh Truong Phan, a coder who likes playing music.</div>
-        <div className="terminal__dim">
-          Type <span className="tk-ty">help</span> for commands, or tap the buttons below.
+        <div className="terminal__screen" ref={screen} onClick={(event) => {
+          if ((event.target as HTMLElement).closest("a")) return;
+          input.current?.focus({ preventScroll: true });
+        }}>
+          {showIntro && (
+            <>
+              <div>
+                <Prompt /> {BOOT_COMMAND.slice(0, bootLength)}
+                {bootLength <= BOOT_COMMAND.length && <span className="terminal__block" aria-hidden="true" />}
+              </div>
+              {bootLength > BOOT_COMMAND.length && (
+                <div>
+                  {GREETING.slice(0, bootLength - BOOT_COMMAND.length)}
+                  {booting && <span className="terminal__block" aria-hidden="true" />}
+                </div>
+              )}
+              {!booting && <div className="terminal__dim">Type <span className="tk-ty">help</span> for commands.</div>}
+            </>
+          )}
+          {lines.map((l) => (
+            <div key={l.id}>{l.node}</div>
+          ))}
+          <label className="terminal__input-row" data-booting={booting || undefined}>
+            <Prompt />
+            <span className="sr-only">Terminal command</span>
+            <span className="terminal__input-wrap">
+              <input
+                ref={input}
+                className="terminal__input"
+                data-site-terminal=""
+                aria-keyshortcuts="Alt+Enter"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                onKeyDown={onKeyDown}
+                onSelect={(e) => syncCaret(e.currentTarget)}
+                onScroll={(e) => syncCaret(e.currentTarget)}
+                onFocus={(e) => {
+                  finishBoot();
+                  syncCaret(e.currentTarget);
+                }}
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+              />
+              {!caret.selection && (
+                <span className="terminal__block terminal__block--input" aria-hidden="true" style={{ left: `calc(${caret.position}ch - ${caret.scroll}px)` }}>
+                  {value[caret.position]}
+                </span>
+              )}
+            </span>
+          </label>
         </div>
-        {lines.map((l) => (
-          <div key={l.id}>{l.node}</div>
-        ))}
-        <label className="terminal__input-row">
-          <Prompt />
-          <span className="sr-only">Terminal command</span>
-          <input
-            ref={input}
-            className="terminal__input"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={onKeyDown}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-          />
-        </label>
-      </div>
-      <div className="terminal__tray">
-        <span className="terminal__dim" style={{ fontSize: 12, alignSelf: "center", marginRight: 4 }}>
-          Try:
-        </span>
-        {["help", "ls posts", "play", "whoami"].map((c) => (
-          <button key={c} type="button" onClick={() => run(c)}>
-            {c}
-          </button>
-        ))}
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

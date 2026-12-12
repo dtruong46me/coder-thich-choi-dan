@@ -8,12 +8,10 @@ INSERT INTO collections (slug, name, description, icon, visibility, titles_publi
   ('guitar-for-coders', 'Guitar for coders', 'A fingerstyle course for people who think in loops and functions.', 'music', 'public', false, 3, '2026-11-03'),
   ('diary', 'Diary', 'Short notes after each practice session. Only titles are public.', 'book', 'private', true, 4, '2026-11-19');
 
-INSERT INTO collections (slug, name, icon, visibility, titles_public, parent_id, position)
-SELECT '2026', '2026', 'folder', 'private', true, id, 1 FROM collections WHERE slug = 'diary';
-INSERT INTO collections (slug, name, icon, visibility, titles_public, parent_id, position)
-SELECT 'november', 'November', 'folder', 'private', true, id, 1 FROM collections WHERE slug = '2026';
-INSERT INTO collections (slug, name, icon, visibility, titles_public, parent_id, position)
-SELECT 'october', 'October', 'folder', 'private', true, id, 2 FROM collections WHERE slug = '2026';
+INSERT INTO collections (slug, name, icon, visibility, titles_public, position) VALUES
+  ('2026', '2026', 'folder', 'private', true, 5),
+  ('november', 'November', 'folder', 'private', true, 6),
+  ('october', 'October', 'folder', 'private', true, 7);
 
 -- ---------------------------------------------------------------- tags
 INSERT INTO tags (slug) VALUES
@@ -26,7 +24,7 @@ INSERT INTO tags (slug) VALUES
 CREATE TEMP TABLE seed_posts (
   slug text, title text, excerpt text, body_md text, type text, lang text, status text,
   visibility text, meta_public boolean, collection text, cover_url text, cover_alt text,
-  cover_caption text, published_at timestamptz, updated_at timestamptz, versions int
+  cover_caption text, published_at timestamptz, updated_at timestamptz
 );
 
 INSERT INTO seed_posts VALUES
@@ -60,85 +58,81 @@ Mượn một tham chiếu giống như để ngón út chạm nhẹ vào dây: 
 Lifetime, theo cách này, chỉ là độ ngân của nốt nhạc. Compiler cần biết nốt đó vang bao lâu để không ai chen vào giữa chừng.$md$,
  'article', 'vi', 'published', 'public', false, 'programming', '/images/guitar-keyboard.svg',
  'Cần đàn guitar đặt chéo trên bàn phím cơ dưới ánh đèn bàn ấm', 'Cần đàn và bàn phím, chụp lúc 11 giờ đêm.',
- '2026-11-18 21:40+07', '2026-11-18 21:40+07', 3),
+ '2026-11-18 21:40+07', '2026-11-18 21:40+07'),
 
 ('understanding-neural-networks-from-scratch', 'Understanding neural networks from scratch',
  'Part 3 of the series: backpropagation by hand, then the same thing in forty lines of NumPy.',
  'Part 3 of the series: backpropagation by hand, then the same thing in forty lines of NumPy.',
  'tutorial', 'en', 'published', 'public', false, 'ml-from-scratch', NULL, '', '',
- '2026-11-12 19:30+07', '2026-11-12 19:30+07', 2),
+ '2026-11-12 19:30+07', '2026-11-12 19:30+07'),
 
 ('ba-thang-tap-fingerstyle-moi-toi', 'Ba tháng tập fingerstyle mỗi tối',
  'Mình ghi lại lịch tập, những bài đã bỏ dở và vì sao metronome là người thầy khó tính nhất.',
  'Mình ghi lại lịch tập, những bài đã bỏ dở và vì sao metronome là người thầy khó tính nhất.',
  'essay', 'vi', 'published', 'public', false, 'guitar-for-coders', '/images/fingerstyle.svg', '', '',
- '2026-11-03 21:05+07', '2026-11-03 21:05+07', 1),
+ '2026-11-03 21:05+07', '2026-11-03 21:05+07'),
 
 ('tiptap-chord-chart-extension', 'A tiny Tiptap extension for chord charts',
  'Rendering ChordPro lines inside the editor without breaking Markdown export.',
  'Rendering ChordPro lines inside the editor without breaking Markdown export.',
  'article', 'en', 'published', 'public', false, 'programming', NULL, '', '',
- '2026-10-27 20:00+07', '2026-10-27 20:00+07', 1),
+ '2026-10-27 20:00+07', '2026-10-27 20:00+07'),
 
 ('gradient-descent-by-hand', 'Gradient descent by hand',
  'No autograd, no frameworks. Just a pencil, a loss curve and a lot of patience.',
  'No autograd, no frameworks. Just a pencil, a loss curve and a lot of patience.',
  'tutorial', 'en', 'published', 'public', false, 'ml-from-scratch', NULL, '', '',
- '2026-10-15 18:44+07', '2026-10-15 18:44+07', 4),
+ '2026-10-15 18:44+07', '2026-10-15 18:44+07'),
 
 ('cargo-crates-va-dan-nhac-giao-huong', 'Cargo, crates và dàn nhạc giao hưởng',
  'Mỗi crate là một nhạc công. Cargo là nhạc trưởng biết ai cần lên dây trước.',
  'Mỗi crate là một nhạc công. Cargo là nhạc trưởng biết ai cần lên dây trước.',
  'article', 'vi', 'published', 'public', false, 'programming', NULL, '', '',
- '2026-10-02 20:20+07', '2026-10-02 20:20+07', 1),
+ '2026-10-02 20:20+07', '2026-10-02 20:20+07'),
 
 ('vi-sao-minh-hoc-nhac-ly-o-tuoi-30', 'Vì sao mình học nhạc lý ở tuổi 30',
  'Không phải để thành nghệ sĩ, mà để hiểu vì sao một vòng hợp âm làm mình muốn khóc.',
  'Không phải để thành nghệ sĩ, mà để hiểu vì sao một vòng hợp âm làm mình muốn khóc.',
  'essay', 'vi', 'published', 'public', false, 'guitar-for-coders', NULL, '', '',
- '2026-09-21 21:00+07', '2026-09-21 21:00+07', 1),
+ '2026-09-21 21:00+07', '2026-09-21 21:00+07'),
 
 ('metronome-in-60-lines-of-typescript', 'Typing a metronome in 60 lines of TypeScript',
  'Web Audio scheduling, why setInterval lies, and a tiny lookahead clock.',
  'Web Audio scheduling, why setInterval lies, and a tiny lookahead clock.',
  'tutorial', 'en', 'published', 'public', false, 'programming', '/images/metronome.svg', '', '',
- '2026-09-08 20:00+07', '2026-09-08 20:00+07', 1),
+ '2026-09-08 20:00+07', '2026-09-08 20:00+07'),
 
 -- drafts, unlisted and archived posts (admin only)
 ('optimizers-honestly', 'Optimizers, honestly', '', '', 'tutorial', 'en', 'draft', 'private', false,
- 'ml-from-scratch', NULL, '', '', NULL, '2026-11-24 08:15+07', 0),
+ 'ml-from-scratch', NULL, '', '', NULL, '2026-11-24 08:15+07'),
 ('traits-are-scales', 'Traits are scales you can transpose', '', '', 'article', 'en', 'draft', 'private', false,
- 'programming', NULL, '', '', NULL, '2026-11-22 23:02+07', 0),
+ 'programming', NULL, '', '', NULL, '2026-11-22 23:02+07'),
 ('tiptap-meetup-demo', 'Chord chart demo for the Tiptap meetup', 'Slides and demo for the Tiptap meetup.',
  'Slides and demo for the Tiptap meetup.', 'note', 'en', 'published', 'unlisted', false, NULL, NULL, '', '',
- '2026-11-06 10:12+07', '2026-11-06 10:12+07', 1),
+ '2026-11-06 10:12+07', '2026-11-06 10:12+07'),
 ('neovim-for-rust-2024', 'Setting up Neovim for Rust (2024)', 'My Neovim setup for Rust, as of 2024.',
  'My Neovim setup for Rust, as of 2024.', 'note', 'en', 'archived', 'public', false, 'programming', NULL, '', '',
- '2026-09-30 09:00+07', '2026-09-30 09:00+07', 2),
+ '2026-09-30 09:00+07', '2026-09-30 09:00+07'),
 
 -- diary: private entries whose titles and dates are public
-('a-quiet-november', 'A quiet November', '', 'Private entry.', 'diary', 'en', 'published', 'private', true, 'november', NULL, '', '', '2026-11-19 22:51+07', '2026-11-19 22:51+07', 1),
-('dan-lech-day-sau-con-mua', 'Đàn lệch dây sau cơn mưa', '', 'Private entry.', 'diary', 'vi', 'published', 'private', true, 'november', NULL, '', '', '2026-11-14 22:00+07', '2026-11-14 22:00+07', 1),
-('first-open-mic-almost', 'First open mic, almost', '', 'Private entry.', 'diary', 'en', 'published', 'private', true, 'november', NULL, '', '', '2026-11-08 22:00+07', '2026-11-08 22:00+07', 1),
-('ngon-ut-cuoi-cung-cung-chiu-nghe-loi', 'Ngón út cuối cùng cũng chịu nghe lời', '', 'Private entry.', 'diary', 'vi', 'published', 'private', true, 'november', NULL, '', '', '2026-11-02 22:00+07', '2026-11-02 22:00+07', 1),
-('refactor-xong-tap-dan-tiep', 'Refactor xong, tập đàn tiếp', '', 'Private entry.', 'diary', 'vi', 'published', 'private', true, 'october', NULL, '', '', '2026-10-28 22:00+07', '2026-10-28 22:00+07', 1),
-('barre-chord-va-su-kien-nhan', 'Barre chord và sự kiên nhẫn', '', 'Private entry.', 'diary', 'vi', 'published', 'private', true, 'october', NULL, '', '', '2026-10-19 22:00+07', '2026-10-19 22:00+07', 1),
-('a-song-for-nobody', 'A song for nobody', '', 'Private entry.', 'diary', 'en', 'published', 'private', true, 'october', NULL, '', '', '2026-10-07 22:00+07', '2026-10-07 22:00+07', 1);
+('a-quiet-november', 'A quiet November', '', 'Private entry.', 'diary', 'en', 'published', 'private', true, 'november', NULL, '', '', '2026-11-19 22:51+07', '2026-11-19 22:51+07'),
+('dan-lech-day-sau-con-mua', 'Đàn lệch dây sau cơn mưa', '', 'Private entry.', 'diary', 'vi', 'published', 'private', true, 'november', NULL, '', '', '2026-11-14 22:00+07', '2026-11-14 22:00+07'),
+('first-open-mic-almost', 'First open mic, almost', '', 'Private entry.', 'diary', 'en', 'published', 'private', true, 'november', NULL, '', '', '2026-11-08 22:00+07', '2026-11-08 22:00+07'),
+('ngon-ut-cuoi-cung-cung-chiu-nghe-loi', 'Ngón út cuối cùng cũng chịu nghe lời', '', 'Private entry.', 'diary', 'vi', 'published', 'private', true, 'november', NULL, '', '', '2026-11-02 22:00+07', '2026-11-02 22:00+07'),
+('refactor-xong-tap-dan-tiep', 'Refactor xong, tập đàn tiếp', '', 'Private entry.', 'diary', 'vi', 'published', 'private', true, 'october', NULL, '', '', '2026-10-28 22:00+07', '2026-10-28 22:00+07'),
+('barre-chord-va-su-kien-nhan', 'Barre chord và sự kiên nhẫn', '', 'Private entry.', 'diary', 'vi', 'published', 'private', true, 'october', NULL, '', '', '2026-10-19 22:00+07', '2026-10-19 22:00+07'),
+('a-song-for-nobody', 'A song for nobody', '', 'Private entry.', 'diary', 'en', 'published', 'private', true, 'october', NULL, '', '', '2026-10-07 22:00+07', '2026-10-07 22:00+07');
 
 INSERT INTO posts (slug, title, excerpt, body_md, cover_url, cover_alt, cover_caption, type, lang, status,
-                   visibility, meta_public, collection_id, live_version, published_at, created_at, updated_at)
+                   visibility, meta_public, collection_id, published_at, created_at, updated_at)
 SELECT s.slug, s.title, s.excerpt, s.body_md, s.cover_url, s.cover_alt, s.cover_caption, s.type, s.lang, s.status,
-       s.visibility, s.meta_public, c.id, NULLIF(s.versions, 0), s.published_at,
+       s.visibility, s.meta_public, c.id, s.published_at,
        coalesce(s.published_at, s.updated_at), s.updated_at
 FROM seed_posts s LEFT JOIN collections c ON c.slug = s.collection;
 
--- one revision per published version (older versions get earlier timestamps)
-INSERT INTO post_revisions (post_id, version, title, excerpt, body_md, cover_url, cover_alt, cover_caption, published_at)
-SELECT p.id, v, p.title, p.excerpt, p.body_md, p.cover_url, p.cover_alt, p.cover_caption,
-       p.published_at - ((s.versions - v) * interval '12 hours')
-FROM seed_posts s
-JOIN posts p ON p.slug = s.slug
-CROSS JOIN LATERAL generate_series(1, s.versions) AS v;
+INSERT INTO published_posts (post_id, title, excerpt, body_md, cover_url, cover_alt, cover_caption)
+SELECT id, title, excerpt, body_md, cover_url, cover_alt, cover_caption
+FROM posts WHERE published_at IS NOT NULL;
 
 -- The Rust post has an edit in its draft that is not published yet.
 UPDATE posts
@@ -194,7 +188,7 @@ WHERE p.slug = 'hoc-rust-qua-nhung-ban-nhac';
 INSERT INTO settings (key, value) VALUES
 ('site', $json${
   "name": "Coder thích chơi đàn",
-  "tagline": "Code by day, chords by night.",
+  "tagline": "",
   "description": "Đình Trường's notebook on machine learning, Rust and learning fingerstyle guitar. Written slowly, edited often.",
   "domain": "coderthichchoidan.dev",
   "defaultLang": "en",
@@ -207,7 +201,10 @@ INSERT INTO settings (key, value) VALUES
   "fullName": "Phan Đình Trường",
   "handle": "@Dinh Truong",
   "email": "hello@coderthichchoidan.dev",
-  "github": "https://github.com",
+  "links": [
+    {"service": "github", "url": "https://github.com", "visible": true},
+    {"service": "rss", "url": "/rss.xml", "visible": true}
+  ],
   "intro": "I'm a software engineer working on machine learning. I write Rust on weekends and practice fingerstyle guitar every evening, usually once the code finally runs.",
   "bio": "This blog started as a notebook: things I learn, mistakes I make for the third time, and the musical moments that help me understand code better. I write in both Vietnamese and English, depending on the topic and the mood.",
   "facts": [

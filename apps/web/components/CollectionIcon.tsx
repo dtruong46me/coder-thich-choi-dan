@@ -9,5 +9,6 @@ export function CollectionIcon({ icon, large = false }: { icon: IconKind; large?
   );
 }
 
-/** The diary has its own page; other collections filter the blog. */
-export const collectionHref = (slug: string) => (slug === "diary" ? "/diary" : `/blog?collection=${slug}`);
+export function collectionHref({ slug }: { slug: string }) {
+  return `/collections/${encodeURIComponent(slug)}`;
+}

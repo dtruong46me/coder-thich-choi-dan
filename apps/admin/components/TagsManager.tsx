@@ -33,28 +33,26 @@ export function TagsManager({ tags }: { tags: AdminTag[] }) {
   };
 
   return (
-    <section className="card panel" style={{ marginTop: 16 }}>
-      <div className="panel__head" style={{ flexWrap: "wrap" }}>
-        <div>
-          <h2>Tags</h2>
-          <p className="panel__sub">Click a tag to rename it. Deleting a tag removes it from its posts.</p>
-        </div>
-        <form
-          className="row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (slugify(name)) run("Tag added", () => api("/tags", "POST", { slug: name })).then(() => setName(""));
-          }}
-        >
-          <label htmlFor="new-tag" className="sr-only">
-            New tag
-          </label>
-          <input id="new-tag" className="input" style={{ width: 180, minHeight: 34, height: 34 }} placeholder="new-tag" value={name} onChange={(e) => setName(e.target.value)} />
-          <button type="submit" className="btn btn--sm">
-            <Icon name="plus" size={14} /> Add
-          </button>
-        </form>
+    <section className="card panel tags-workspace">
+      <div>
+        <h2>Tags</h2>
+        <p className="panel__sub">Add tags in the post editor so readers can filter by topic on the Blog. Renaming a tag updates every post that uses it.</p>
       </div>
+      <form
+        className="row tags-workspace__add"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (slugify(name)) run("Tag added", () => api("/tags", "POST", { slug: name })).then(() => setName(""));
+        }}
+      >
+        <label htmlFor="new-tag" className="sr-only">
+          New tag
+        </label>
+        <input id="new-tag" className="input" placeholder="New tag" value={name} onChange={(e) => setName(e.target.value)} />
+        <button type="submit" className="btn btn--sm">
+          <Icon name="plus" size={14} /> Add
+        </button>
+      </form>
       <div className="tags" style={{ gap: 8 }}>
         {tags.map((t) => (
           <span key={t.id} className="tag-pill">
