@@ -18,7 +18,6 @@ export function Toc({ items }: { items: { id: string; text: string }[] }) {
     return () => io.disconnect();
   }, [items]);
 
-  if (items.length < 2) return null;
   return (
     <aside aria-label="On this page" className="toc">
       <h2 className="section-label">In this post</h2>

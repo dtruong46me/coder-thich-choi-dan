@@ -86,7 +86,11 @@ export default async function PostPage({ params }: { params: Params }) {
   const source = readSource(post.bodyMd);
   const markdown = source?.markdown ?? post.bodyMd;
   const blocks = parseMarkdown(markdown);
-  const toc = headings(blocks);
+  const sections = headings(blocks);
+  const toc = [
+    ...(sections.length ? sections : [{ id: "article", text: "Article" }]),
+    ...(protectedPost ? [] : [{ id: "comments", text: "Comments" }]),
+  ];
   const top = comments.filter((c) => !c.parentId);
   const { comments: cs, profile } = settings;
 
@@ -107,6 +111,7 @@ export default async function PostPage({ params }: { params: Params }) {
           </div>
         )}
         <div className="article-layout" style={{ paddingTop: isPreview ? 24 : undefined }}>
+          <Toc items={toc} />
           <article className="article" id="article">
             <ArticleContent title={post.title} subtitle={post.excerpt} date={source?.date || post.publishedAt}
               author={source?.author || profile.handle || profile.author} markdown={markdown} cover={post.cover}
@@ -169,8 +174,6 @@ export default async function PostPage({ params }: { params: Params }) {
               </section>
             )}
           </article>
-
-          <Toc items={[...toc, ...(protectedPost ? [] : [{ id: "comments", text: "Comments" }])]} />
         </div>
       </main>
     </>
