@@ -30,7 +30,11 @@ export async function connect(url = process.env.DATABASE_URL) {
   } catch (error) {
     throw new Error(
       `Could not connect to ${redact(url)}: ${error.message}\n` +
-        "Start a local database first: `npm run db:local` (no Docker) or `docker compose up -d`.",
+        (error.code === "28P01"
+          ? "Check the database user and password in the connection URL."
+          : isLocalUrl(url)
+            ? "Start a local database first: `npm run db:local` (no Docker) or `docker compose up -d`."
+            : "Check the remote database connection URL and network access."),
     );
   }
   return client;

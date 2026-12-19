@@ -11,6 +11,7 @@ import { dbAddress, isLocalUrl, loadEnv, portOpen, root } from "./lib/env.mjs";
 loadEnv();
 const reset = "\x1b[0m";
 const children = [];
+let stopping = false;
 
 if (!process.env.DATABASE_URL) {
   console.error("DATABASE_URL is not set. Run `npm run setup` first (see README).");
@@ -71,7 +72,6 @@ run("web  ", "\x1b[36m", "npm", ["run", "dev", "-w", "@ctcd/web"]);
 run("admin", "\x1b[35m", "npm", ["run", "dev", "-w", "@ctcd/admin"]);
 console.log(`\n  Public site  ${process.env.WEB_URL ?? "http://localhost:3000"}\n  Admin        ${process.env.ADMIN_URL ?? "http://localhost:3001"}\n`);
 
-let stopping = false;
 function stopAll() {
   if (stopping) return;
   stopping = true;
