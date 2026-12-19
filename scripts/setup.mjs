@@ -32,7 +32,7 @@ if (await portOpen(host, port)) {
 
 console.log(`
 ✓ Setup done. Next:
-    npm run dev          public site http://localhost:3000, admin http://localhost:3001
+    npm run dev          public site http://localhost:3000, admin http://localhost:3000/admin
 
   Sign in to the admin with "Continue as …" (development only) until Google is set up:
   docs/GOOGLE_AUTH.md`);

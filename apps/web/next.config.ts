@@ -2,7 +2,7 @@ import path from "node:path";
 import { loadEnvConfig } from "@next/env";
 import type { NextConfig } from "next";
 
-// Both apps share one .env.local at the repo root.
+// Load one .env.local at the repo root.
 const root = path.resolve(process.cwd(), "../..");
 // forceReload: Next already loaded env from the app folder and would return that cached result
 loadEnvConfig(root, process.env.NODE_ENV !== "production", undefined, true);

@@ -1,5 +1,4 @@
-// `npm run dev`: starts the public site (:3000) and the admin (:3001) together, with
-// prefixed output. Ctrl+C stops everything. To run only one: npm run dev:web / dev:admin.
+// One Next.js server serves the site and /admin.
 //
 // If DATABASE_URL points at this machine and nothing is listening there yet, it also
 // starts the local PGlite database (scripts/local-db.mjs) and applies migrations and
@@ -69,8 +68,7 @@ for (const task of ["migrate", "seed"]) {
 
 // ------------------------------------------------------------ apps
 run("web  ", "\x1b[36m", "npm", ["run", "dev", "-w", "@ctcd/web"]);
-run("admin", "\x1b[35m", "npm", ["run", "dev", "-w", "@ctcd/admin"]);
-console.log(`\n  Public site  ${process.env.WEB_URL ?? "http://localhost:3000"}\n  Admin        ${process.env.ADMIN_URL ?? "http://localhost:3001"}\n`);
+console.log(`\n  Public site  ${process.env.WEB_URL ?? "http://localhost:3000"}\n  Admin        ${process.env.WEB_URL ?? "http://localhost:3000"}/admin\n`);
 
 function stopAll() {
   if (stopping) return;

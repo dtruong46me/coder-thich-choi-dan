@@ -86,8 +86,8 @@ Sau khi đẩy dữ liệu, cache của trang public tự hết hạn trong vòn
 - Trang public đọc DB qua `apps/web/lib/data.ts`: mỗi truy vấn được cache (`unstable_cache`) với một tag
   (`posts`, `post:<slug>`, `comments:<slug>`, `collections`, `settings`) và tự hết hạn sau 300 giây
   (`PUBLIC_CACHE_SECONDS` trong `packages/core/src/cache.ts`).
-- Admin lưu → `refreshPublicSite(tags)` → `POST WEB_URL/api/revalidate` → public `revalidateTag()` → lần xem
-  tiếp theo lấy dữ liệu mới. Cần `REVALIDATE_SECRET` giống nhau ở cả hai app (cùng `.env.local` thì tự giống).
+- Admin lưu → `revalidateTag()` → lần xem
+  tiếp theo lấy dữ liệu mới.
 - Admin không cache gì: luôn đọc thẳng DB.
 - Chạy nhiều server cho trang public: cache của Next nằm trong từng server, xem `cacheHandlers` trong tài
   liệu Next.js nếu cần cache dùng chung (Redis…). Với một blog cá nhân, một server là đủ.

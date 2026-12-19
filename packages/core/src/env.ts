@@ -16,7 +16,7 @@ export const env = {
     return (process.env.WEB_URL ?? "http://localhost:3000").replace(/\/$/, "");
   },
   get adminUrl() {
-    return (process.env.ADMIN_URL ?? "http://localhost:3001").replace(/\/$/, "");
+    return this.webUrl + "/admin";
   },
   get revalidateSecret() {
     return process.env.REVALIDATE_SECRET ?? "";

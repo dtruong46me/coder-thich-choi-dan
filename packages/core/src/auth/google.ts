@@ -1,8 +1,8 @@
 // Google sign-in (OAuth 2.0 authorization code flow with PKCE).
 // Needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET; see docs/GOOGLE_AUTH.md.
 //
-//   1. /api/auth/google            → redirect to Google with state + PKCE challenge
-//   2. Google → /api/auth/google/callback?code&state
+//   1. /api/admin/auth/google            → redirect to Google with state + PKCE challenge
+//   2. Google → /api/admin/auth/google/callback?code&state
 //   3. exchange code for tokens (server to server), read the verified email,
 //      check team access, create a session.
 import { createHash, randomBytes } from "node:crypto";
@@ -15,7 +15,7 @@ const USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
 
 export const GOOGLE_STATE_COOKIE = "ctcd_oauth";
 
-export const callbackUrl = () => `${env.adminUrl}/api/auth/google/callback`;
+export const callbackUrl = () => `${env.webUrl}/api/admin/auth/google/callback`;
 
 export function startGoogleLogin(next: string, post: string | null = null) {
   const state = randomBytes(16).toString("base64url");

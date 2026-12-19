@@ -10,13 +10,10 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:web": "npm run dev -w @ctcd/web",
-    "dev:admin": "npm run dev -w @ctcd/admin",
-    "build": "npm run build -w @ctcd/web && npm run build -w @ctcd/admin",
+    "build": "npm run build -w @ctcd/web",
     "build:web": "npm run build -w @ctcd/web",
-    "build:admin": "npm run build -w @ctcd/admin",
     "start:web": "npm run start -w @ctcd/web",
-    "start:admin": "npm run start -w @ctcd/admin",
-    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/web --noEmit && tsc -p apps/admin --noEmit",
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/web --noEmit",
     "db:local": "node scripts/local-db.mjs",
     "db:migrate": "node scripts/db.mjs migrate",
     "db:seed": "node scripts/db.mjs seed",
@@ -25,7 +22,8 @@
     "db:export": "node scripts/db.mjs export",
     "db:import": "node scripts/db.mjs import",
     "db:push": "node scripts/db.mjs push",
-    "setup": "node scripts/setup.mjs"
+    "setup": "node scripts/setup.mjs",
+    "start": "npm run start -w @ctcd/web"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.2",

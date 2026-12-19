@@ -1,5 +1,5 @@
 // POST /api/revalidate   Authorization: Bearer <REVALIDATE_SECRET>   { tags: string[] }
-// Called by the admin app after every change so the public cache refreshes at once.
+// Optional external cache invalidation endpoint.
 import { revalidateTag } from "next/cache";
 import { env } from "@ctcd/core/env";
 import { handle, readJson } from "@ctcd/core/http";

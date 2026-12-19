@@ -1,69 +1,35 @@
-# Deploy
+# Deploy website và Admin
 
-Hai app deploy riêng, dùng chung một PostgreSQL:
+Một ứng dụng Next.js phục vụ cả trang chủ, /admin và /api/admin trên cùng tên miền.
 
-```text
-coderthichchoidan.dev        → apps/web     (public)
-admin.coderthichchoidan.dev  → apps/admin   (admin)
-             └──────── cùng DATABASE_URL ────────┘
-```
+## Vercel
 
-## Biến môi trường production (cho **cả hai** app)
+1. Import repository từ nhánh master, chọn Next.js và Root Directory `apps/web`.
+2. Bật **Include source files outside of the Root Directory in the Build Step** để dùng packages/core và packages/ui. Giữ lệnh cài đặt và build mặc định.
+3. Cấu hình các biến Production bên dưới. Thay tên miền ví dụ bằng tên miền thực tế, không thêm /admin vào WEB_URL.
+4. Trong Google Cloud, thêm redirect URI `https://coderthichchoidan.vercel.app/api/admin/auth/google/callback`. Xem [Google OAuth](GOOGLE_AUTH.md).
+5. Deploy. Khi thay đổi biến môi trường, deploy lại.
 
-```bash
-DATABASE_URL=postgresql://user:pass@host:5432/notebook?sslmode=require
+```env
+WEB_URL=https://coderthichchoidan.vercel.app
+DATABASE_URL=<Neon pooled connection string>
 DATABASE_SSL=true
-WEB_URL=https://coderthichchoidan.dev
-ADMIN_URL=https://admin.coderthichchoidan.dev
-REVALIDATE_SECRET=<chuỗi ngẫu nhiên dài, giống nhau ở 2 app>
-OWNER_EMAIL=email-google-cua-ban@gmail.com
-GOOGLE_CLIENT_ID=...
-GOOGLE_CLIENT_SECRET=...
+OWNER_EMAIL=<email Google của chủ blog>
+GOOGLE_CLIENT_ID=<client ID>
+GOOGLE_CLIENT_SECRET=<client secret>
 AUTH_DEV_LOGIN=false
-AUTH_COOKIE_DOMAIN=.coderthichchoidan.dev   # để trang public nhận ra bạn đã đăng nhập admin
 ```
 
-Trong Google Cloud thêm redirect URI `https://admin.coderthichchoidan.dev/api/auth/google/callback`
-(xem [GOOGLE_AUTH.md](GOOGLE_AUTH.md)).
+Bỏ ADMIN_URL và để trống AUTH_COOKIE_DOMAIN. Admin làm mới cache trực tiếp. REVALIDATE_SECRET chỉ cần cho dịch vụ ngoài gọi POST /api/revalidate.
 
-## Cách 1: Vercel (dễ nhất)
+Dùng database đã có dữ liệu. Khi có migration mới, kiểm tra đúng database bằng `npm run db:status` và chạy `npm run db:migrate` với kết nối trực tiếp đến database đích. Không cần chạy seed khi deploy.
 
-1. Tạo database Postgres (Vercel Postgres/Neon/Supabase), lấy connection string.
-2. Từ máy: `npm run db:push -- --to "<connection string>"` (tạo bảng + đưa dữ liệu lên).
-3. Vercel → **Add New Project** → chọn repo này **hai lần**:
-   - Project `ctcd-web`: Root Directory `apps/web`.
-   - Project `ctcd-admin`: Root Directory `apps/admin`.
-   Vercel tự nhận npm workspaces. Thêm các biến môi trường ở trên cho mỗi project.
-4. Gắn domain: `coderthichchoidan.dev` → ctcd-web, `admin.coderthichchoidan.dev` → ctcd-admin.
+## VPS
 
-Lần sau có migration mới: chạy `DATABASE_URL=<prod> DATABASE_SSL=true npm run db:migrate` trước khi deploy.
+Tạo .env.local ở thư mục gốc với cấu hình production. Chạy npm ci, npm run build và npm start. Dùng pm2 hoặc systemd để duy trì tiến trình và cấu hình Caddy hoặc Nginx chuyển tiếp toàn bộ tên miền qua HTTPS tới localhost:3000.
 
-## Cách 2: VPS (một máy chủ Linux)
+## Kiểm tra
 
-```bash
-git clone <repo> && cd coder-thich-choi-dan
-cp .env.example .env.local && nano .env.local    # điền biến production
-./scripts/deploy.sh                              # cài, migrate, build
-# chạy lâu dài (ví dụ bằng pm2):
-npx pm2 start "npm run start:web" --name ctcd-web
-npx pm2 start "npm run start:admin" --name ctcd-admin
-```
-
-Rồi đặt Nginx/Caddy trỏ `coderthichchoidan.dev` → `localhost:3000`, `admin.…` → `localhost:3001`, có HTTPS.
-Ví dụ Caddy:
-
-```text
-coderthichchoidan.dev {
-  reverse_proxy localhost:3000
-}
-admin.coderthichchoidan.dev {
-  reverse_proxy localhost:3001
-}
-```
-
-## Kiểm tra sau khi deploy
-
-- `https://coderthichchoidan.dev/api/health` và `https://admin.…/api/health` trả `{ "ok": true }`.
-- Đăng nhập admin bằng Google, sửa một bài, bấm Publish: trang public đổi ngay (nếu chưa đổi, kiểm tra
-  `REVALIDATE_SECRET` giống nhau và admin gọi được `WEB_URL`).
-- Admin → Settings → Connections: cả ba mục OK.
+- Mở / và /blog. Kiểm tra /api/health và /api/admin/health.
+- Mở /admin trong cửa sổ riêng tư. Trình duyệt phải chuyển đến /admin/login.
+- Đăng nhập Google và kiểm tra Dashboard, bài viết, bình luận và Settings.

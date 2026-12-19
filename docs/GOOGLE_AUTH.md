@@ -1,10 +1,10 @@
 # Đăng nhập admin bằng Google
 
-Code đã sẵn sàng (`packages/core/src/auth/google.ts`, `apps/admin/app/api/auth/google/*`). Bạn chỉ cần tạo
+Code đã sẵn sàng (`packages/core/src/auth/google.ts`, `apps/web/app/api/admin/auth/google/*`). Bạn chỉ cần tạo
 OAuth client trên Google Cloud và điền 2 giá trị vào `.env.local`.
 
-Luồng: nút **Continue with Google** → `GET /api/auth/google` → trang chọn tài khoản của Google →
-`GET /api/auth/google/callback` → kiểm tra email của Owner hoặc thành viên được cấp quyền → tạo session (bảng `sessions`) →
+Luồng: nút **Continue with Google** → `GET /api/admin/auth/google` → trang chọn tài khoản của Google →
+`GET /api/admin/auth/google/callback` → kiểm tra email của Owner hoặc thành viên được cấp quyền → tạo session (bảng `sessions`) →
 cookie `ctcd_session` (httpOnly, 30 ngày).
 
 ## 1. Tạo OAuth client (khoảng 5 phút)
@@ -19,14 +19,14 @@ cookie `ctcd_session` (httpOnly, 30 ngày).
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
    - Application type: **Web application**.
    - **Authorized JavaScript origins**:
-     - `http://localhost:3001`
-     - (khi deploy) `https://admin.coderthichchoidan.dev`
+     - `http://localhost:3000`
+     - (khi deploy) `https://coderthichchoidan.dev`
    - **Authorized redirect URIs**, phải khớp từng ký tự:
-     - `http://localhost:3001/api/auth/google/callback`
-     - (khi deploy) `https://admin.coderthichchoidan.dev/api/auth/google/callback`
+     - `http://localhost:3000/api/admin/auth/google/callback`
+     - (khi deploy) `https://coderthichchoidan.dev/api/admin/auth/google/callback`
    - Bấm **Create**, sao chép **Client ID** và **Client secret**.
 
-Trang đăng nhập admin, khi chưa có key, cũng in ra đúng redirect URI cần điền (lấy từ `ADMIN_URL`).
+Trang đăng nhập admin, khi chưa có key, cũng in ra đúng redirect URI cần điền (lấy từ `WEB_URL`).
 
 ## 2. Điền vào `.env.local`
 
@@ -34,16 +34,16 @@ Trang đăng nhập admin, khi chưa có key, cũng in ra đúng redirect URI c�
 GOOGLE_CLIENT_ID=1234567890-xxxxxxxx.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxxxxxxxxxx
 OWNER_EMAIL=email-google-cua-ban@gmail.com
-ADMIN_URL=http://localhost:3001                 # phải khớp với redirect URI ở trên
+WEB_URL=http://localhost:3000                 # phải khớp với redirect URI ở trên
 ```
 
 Khởi động lại `npm run dev` (Next.js chỉ đọc `.env.local` khi khởi động).
 
 ## 3. Thử
 
-1. Mở http://localhost:3001/login → nút **Continue with Google** đã bấm được.
+1. Mở http://localhost:3000/admin/login → nút **Continue with Google** đã bấm được.
 2. Đăng nhập bằng email Owner, rồi mở **Settings → Team access** để thêm thành viên.
-3. Thành viên đăng nhập qua cùng trang `/login`, bằng đúng email Google đã được thêm. Nếu ứng dụng Google
+3. Thành viên đăng nhập qua cùng trang `/admin/login`, bằng đúng email Google đã được thêm. Nếu ứng dụng Google
    OAuth đang ở chế độ Testing, thêm họ vào danh sách Test users trong Google Cloud.
 4. Thử với một email chưa được cấp quyền. Trang đăng nhập sẽ hiện “This Google account does not have access”.
 5. **Settings → Connections** hiện “Google sign-in: OK”.
@@ -55,7 +55,7 @@ này, kể cả khi quên).
 
 | Thông báo | Nguyên nhân |
 | --- | --- |
-| `Error 400: redirect_uri_mismatch` (trang Google) | Redirect URI trong Google Cloud khác `ADMIN_URL` + `/api/auth/google/callback` (sai cổng, `http` vs `https`, thừa `/` cuối). |
+| `Error 400: redirect_uri_mismatch` (trang Google) | Redirect URI trong Google Cloud khác `WEB_URL` + `/api/admin/auth/google/callback` (sai cổng, `http` vs `https`, thừa `/` cuối). |
 | `Error 403: access_denied` | Email chưa có trong **Test users** của consent screen. |
 | “Google did not accept the sign-in…” | Sai `GOOGLE_CLIENT_SECRET`, hoặc client bị xoá/đổi. |
 | “Sign-in expired. Please try again.” | Quá 10 phút giữa lúc bấm nút và lúc quay về, hoặc trình duyệt chặn cookie. |
