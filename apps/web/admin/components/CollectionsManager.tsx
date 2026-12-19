@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { LibraryDialog } from "./LibraryDialog";
+import { PageHeader } from "./PageHeader";
 import { useRef, useState, useTransition } from "react";
 import { slugify } from "@ctcd/core/format";
 import { COLLECTION_ICONS, type AdminCollection, type CollectionIcon } from "@ctcd/core/types";
@@ -27,13 +29,14 @@ const toForm = (c: AdminCollection): Form => ({
   titlesPublic: c.titlesPublic,
 });
 
-export function CollectionsManager({ collections }: { collections: AdminCollection[] }) {
+export function CollectionsManager({ collections, children }: { collections: AdminCollection[]; children: React.ReactNode }) {
   const router = useRouter();
   const { toast, confirm } = useFeedback();
   const [selected, setSelected] = useState<number | "new" | null>(null);
   const current = collections.find((collection) => collection.id === selected);
   const [form, setForm] = useState<Form>(blank);
   const [slugTouched, setSlugTouched] = useState(false);
+  const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [refreshing, startRefresh] = useTransition();
   const [dragTarget, setDragTarget] = useState<{ id: number; side: "before" | "after" } | null>(null);
@@ -41,6 +44,7 @@ export function CollectionsManager({ collections }: { collections: AdminCollecti
   const busy = pending || refreshing;
 
   const openForm = (collection?: AdminCollection) => {
+    setError("");
     setSelected(collection?.id ?? "new");
     setForm(collection ? toForm(collection) : blank);
     setSlugTouched(!!collection);
@@ -55,7 +59,8 @@ export function CollectionsManager({ collections }: { collections: AdminCollecti
       await work();
       startRefresh(() => router.refresh());
     } catch (error) {
-      toast((error as Error).message, "bad");
+      if (selected !== null) setError((error as Error).message);
+      else toast((error as Error).message, "bad");
     } finally {
       setPending(false);
     }
@@ -63,9 +68,11 @@ export function CollectionsManager({ collections }: { collections: AdminCollecti
 
   const save = (event: React.FormEvent) => {
     event.preventDefault();
+    if (busy) return;
+    setError("");
     void commit(async () => {
-      if (current) {
-        await api(`/collections/${current.id}`, "PATCH", form);
+      if (selected !== "new") {
+        await api(`/collections/${selected}`, "PATCH", form);
         toast("Collection saved");
       } else {
         await api("/collections", "POST", form);
@@ -108,8 +115,9 @@ export function CollectionsManager({ collections }: { collections: AdminCollecti
   };
 
   const editForm = selected === null ? null : (
-    <form className="panel collection-form" onSubmit={save}>
-      <h3>{current ? `Edit “${current.name}”` : "New collection"}</h3>
+    <LibraryDialog title={current ? "Edit collection" : "New collection"}
+      submit={current ? "Save changes" : "Create collection"} busy={busy} error={error}
+      onClose={() => setSelected(null)} onSubmit={save}>
       <div className="field">
         <label htmlFor="cn" className="label">
           Name<span className="req">*</span>
@@ -120,37 +128,21 @@ export function CollectionsManager({ collections }: { collections: AdminCollecti
         <label htmlFor="cd" className="label">Description</label>
         <textarea id="cd" rows={2} className="input" maxLength={500} value={form.description} onChange={(e) => set("description", e.target.value)} />
       </div>
-      <details className="field">
-        <summary>URL and icon</summary>
-        <div className="form-grid">
-          <div className="field">
-            <label htmlFor="cs" className="label">
-              URL slug
-            </label>
-            <input
-              id="cs"
-              className="input input--mono"
-              value={form.slug}
-              onChange={(e) => {
-                setSlugTouched(true);
-                set("slug", slugify(e.target.value));
-              }}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="ci" className="label">
-              Icon
-            </label>
-            <select id="ci" className="input" value={form.icon} onChange={(e) => set("icon", e.target.value as CollectionIcon)}>
-              {COLLECTION_ICONS.map((i) => (
-                <option key={i} value={i}>
-                  {i}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </details>
+      <div className="field">
+        <label htmlFor="cs" className="label">URL slug</label>
+        <input id="cs" className="input input--mono" value={form.slug}
+          onChange={event => { setSlugTouched(true); set("slug", slugify(event.target.value)); }} />
+      </div>
+      <fieldset className="library-icons">
+        <legend className="label">Icon</legend>
+        {COLLECTION_ICONS.map(icon => (
+          <label key={icon} title={icon}>
+            <input type="radio" className="sr-only" name="icon" aria-label={icon}
+              checked={form.icon === icon} onChange={() => set("icon", icon)} />
+            <Icon name={icon} size={19} />
+          </label>
+        ))}
+      </fieldset>
       <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="stack">
         <legend className="label" style={{ marginBottom: 10 }}>
           Who can read its posts
@@ -164,7 +156,7 @@ export function CollectionsManager({ collections }: { collections: AdminCollecti
         <label className="check">
           <input type="radio" name="vis" checked={form.visibility === "private"} onChange={() => set("visibility", "private")} />
           <span>
-            Private<small>Only you can read posts in this collection.</small>
+            Private<small>Only members with access can read these posts.</small>
           </span>
         </label>
         {form.visibility === "private" && (
@@ -176,93 +168,93 @@ export function CollectionsManager({ collections }: { collections: AdminCollecti
           </label>
         )}
       </fieldset>
-      <div className="row collection-form__actions">
-        <button type="button" className="btn btn--sm" disabled={busy} onClick={() => setSelected(null)}>Cancel</button>
-        <button type="submit" className="btn btn--sm btn--primary" disabled={busy}>
-          {current ? "Save" : "Create collection"}
-        </button>
-      </div>
-    </form>
+    </LibraryDialog>
   );
 
   return (
-    <section className="card collection-workspace">
-      <div className="panel__head collection-workspace__head">
-        <h2>Collections</h2>
-        <button type="button" className="btn btn--sm" disabled={busy} onClick={() => openForm()}>
-          <Icon name="plus" size={14} /> New collection
-        </button>
+    <div className="library-page">
+      <PageHeader title="Collections & tags" description="Group related posts and organize topics across your blog."
+        actions={<button type="button" className="btn btn--primary" aria-haspopup="dialog" disabled={busy} onClick={() => openForm()}>
+          <Icon name="plus" size={17} /> New collection
+        </button>} />
+      {editForm}
+      <div className="collections-tags-layout">
+        <section className="card collection-workspace">
+          <div className="library-heading">
+            <h2>Collections</h2>
+            <span>{collections.length} {collections.length === 1 ? "collection" : "collections"}</span>
+          </div>
+          <ul className="collection-list">
+            {collections.map((collection, index) => (
+              <li key={collection.id}>
+                <div
+                  className="collection-row"
+                  data-editing={selected === collection.id || undefined}
+                  data-drop={dragTarget?.id === collection.id ? dragTarget.side : undefined}
+                  onDragOver={(event) => {
+                    if (busy || dragging.current === null || dragging.current === index) {
+                      setDragTarget(null);
+                      return;
+                    }
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = "move";
+                    setDragTarget({ id: collection.id, side: dragging.current < index ? "after" : "before" });
+                  }}
+                  onDrop={(event) => {
+                    if (dragging.current === null || busy) return;
+                    event.preventDefault();
+                    move(dragging.current, index);
+                    stopDrag();
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn--ghost collection-row__grip"
+                    aria-label={`Reorder ${collection.name}`}
+                    aria-keyshortcuts="ArrowUp ArrowDown"
+                    title="Drag to reorder or use the arrow keys"
+                    draggable={!busy && collections.length > 1}
+                    disabled={busy || collections.length < 2}
+                    onDragStart={(event) => {
+                      dragging.current = index;
+                      event.dataTransfer.effectAllowed = "move";
+                      event.dataTransfer.setData("text/plain", String(collection.id));
+                      const row = event.currentTarget.closest(".collection-row");
+                      if (row) event.dataTransfer.setDragImage(row, 20, 20);
+                    }}
+                    onDragEnd={stopDrag}
+                    onKeyDown={(event) => {
+                      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+                      event.preventDefault();
+                      move(index, index + (event.key === "ArrowUp" ? -1 : 1));
+                    }}
+                  >
+                    <Icon name="grip" size={17} />
+                  </button>
+                  <Icon name={collection.icon} className="collection-row__icon" />
+                  <div className="collection-row__name">
+                    <b>{collection.name}</b>
+                    <small>
+                      {collection.posts} {collection.posts === 1 ? "post" : "posts"} ·{" "}
+                      {collection.visibility === "public" ? "Public" : collection.titlesPublic ? "Private, titles visible" : "Private"}
+                    </small>
+                  </div>
+                  <div className="row collection-row__actions">
+                    <button type="button" className="btn btn--sm" disabled={busy} aria-haspopup="dialog" aria-label={`Edit ${collection.name}`} onClick={() => openForm(collection)}>
+                      <Icon name="pencil" size={14} /> <span>Edit</span>
+                    </button>
+                    <button type="button" className="icon-btn icon-btn--ghost collection-row__delete" disabled={busy} aria-label={`Delete ${collection.name}`} title="Delete collection" onClick={() => void remove(collection)}>
+                      <Icon name="trash" size={16} />
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+            {collections.length === 0 && <li className="empty">No collections yet.</li>}
+          </ul>
+        </section>
+        {children}
       </div>
-      {selected === "new" && editForm}
-      <ul className="collection-list">
-        {collections.map((collection, index) => (
-          <li key={collection.id}>
-            <div
-              className="collection-row"
-              data-editing={selected === collection.id || undefined}
-              data-drop={dragTarget?.id === collection.id ? dragTarget.side : undefined}
-              onDragOver={(event) => {
-                if (busy || dragging.current === null || dragging.current === index) {
-                  setDragTarget(null);
-                  return;
-                }
-                event.preventDefault();
-                event.dataTransfer.dropEffect = "move";
-                setDragTarget({ id: collection.id, side: dragging.current < index ? "after" : "before" });
-              }}
-              onDrop={(event) => {
-                if (dragging.current === null || busy) return;
-                event.preventDefault();
-                move(dragging.current, index);
-                stopDrag();
-              }}
-            >
-              <button
-                type="button"
-                className="icon-btn icon-btn--ghost collection-row__grip"
-                aria-label={`Reorder ${collection.name}`}
-                aria-keyshortcuts="ArrowUp ArrowDown"
-                title="Drag to reorder or use the arrow keys"
-                draggable={!busy && collections.length > 1}
-                disabled={busy || collections.length < 2}
-                onDragStart={(event) => {
-                  dragging.current = index;
-                  event.dataTransfer.effectAllowed = "move";
-                  event.dataTransfer.setData("text/plain", String(collection.id));
-                  const row = event.currentTarget.closest(".collection-row");
-                  if (row) event.dataTransfer.setDragImage(row, 20, 20);
-                }}
-                onDragEnd={stopDrag}
-                onKeyDown={(event) => {
-                  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-                  event.preventDefault();
-                  move(index, index + (event.key === "ArrowUp" ? -1 : 1));
-                }}
-              >
-                <Icon name="grip" size={17} />
-              </button>
-              <Icon name={collection.icon} className="collection-row__icon" />
-              <div className="collection-row__name">
-                <b>{collection.name}</b>
-                <small>
-                  {collection.posts} {collection.posts === 1 ? "post" : "posts"} ·{" "}
-                  {collection.visibility === "public" ? "Public" : collection.titlesPublic ? "Private, titles visible" : "Private"}
-                </small>
-              </div>
-              <div className="row collection-row__actions">
-                <button type="button" className="btn btn--sm" disabled={busy} aria-expanded={selected === collection.id} aria-label={`Edit ${collection.name}`} onClick={() => openForm(collection)}>
-                  <Icon name="pencil" size={14} /> Edit
-                </button>
-                <button type="button" className="icon-btn icon-btn--ghost collection-row__delete" disabled={busy} aria-label={`Delete ${collection.name}`} title="Delete collection" onClick={() => void remove(collection)}>
-                  <Icon name="trash" size={16} />
-                </button>
-              </div>
-            </div>
-            {selected === collection.id && editForm}
-          </li>
-        ))}
-        {collections.length === 0 && selected !== "new" && <li className="empty">No collections yet.</li>}
-      </ul>
-    </section>
+    </div>
   );
 }

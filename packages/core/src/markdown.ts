@@ -1,3 +1,5 @@
+import { readImage } from "./image-markdown";
+
 // A small Markdown dialect for posts, rendered to typed blocks. Runs on the server
 // (public site) and in the browser (admin preview). All text is HTML-escaped; only the
 // inline marks below produce tags, so post bodies can never inject markup.
@@ -104,9 +106,9 @@ export function parseMarkdown(md: string): Block[] {
       continue;
     }
 
-    const img = line.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)\s*$/);
+    const img = readImage(line);
     if (img) {
-      blocks.push({ kind: "image", alt: img[1], src: safeUrl(img[2]), caption: img[3] ?? "" });
+      blocks.push({ kind: "image", alt: img.alt, src: safeUrl(img.url), caption: img.caption });
       i++;
       continue;
     }

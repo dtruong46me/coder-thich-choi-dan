@@ -136,7 +136,7 @@ export function SettingsForm({ initial, collections, account, members, roles }: 
               <div>
                 <Toggle title="Show headline" hint="Add a title above the introduction and buttons." checked={s.home.showHeadline} onChange={(value) => set("home", "showHeadline", value)} />
                 {s.home.showHeadline && (
-                  <Field label="Headline" hint="Leave blank to use your profile name.">
+                  <Field label="Headline" hint="Leave blank to use the site name.">
                     <input className="input" maxLength={200} value={s.home.headline} onChange={(event) => set("home", "headline", event.target.value)} />
                   </Field>
                 )}
@@ -148,7 +148,7 @@ export function SettingsForm({ initial, collections, account, members, roles }: 
                 )}
                 <Toggle title="Show View latest post" hint="Link directly to your most recent public post." checked={s.home.showLatestPost} onChange={(value) => set("home", "showLatestPost", value)} />
                 <Toggle title="Show My CV" hint="Link to your CV page." checked={s.home.showCv} onChange={(value) => set("home", "showCv", value)} />
-                <Toggle title="Show terminal" hint="Display the interactive terminal on Home." checked={s.home.showTerminal} onChange={(value) => set("home", "showTerminal", value)} />
+                <Toggle title="Show terminal" hint="When both text fields are hidden, the site name and profile introduction appear beside the terminal." checked={s.home.showTerminal} onChange={(value) => set("home", "showTerminal", value)} />
               </div>
             </Section>
           )}
@@ -347,7 +347,13 @@ function SettingsImpact({ section, settings, webUrl }: { section: SectionId; set
       {section === "home" && (
         <div className="settings-preview">
           <span className="settings-preview__label">Homepage preview</span>
-          {home.showHeadline && <strong className="settings-preview__headline">{home.headline || profile.fullName || profile.author || site.name}</strong>}
+          {home.showTerminal && !home.showHeadline && !(home.showIntro && home.intro) && (
+            <>
+              <strong className="settings-preview__headline">{site.name}</strong>
+              <p>{profile.intro || site.description}</p>
+            </>
+          )}
+          {home.showHeadline && <strong className="settings-preview__headline">{home.headline.trim() || site.name}</strong>}
           {home.showIntro && home.intro && <p>{home.intro}</p>}
           {(home.showLatestPost || home.showCv) && (
             <div className="row-wrap">

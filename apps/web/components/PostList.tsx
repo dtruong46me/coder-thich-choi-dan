@@ -61,11 +61,11 @@ export function PostRow({ post }: { post: PublicPost }) {
 export function FeaturedPost({ post }: { post: PublicPost }) {
   return (
     <Link href={`/blog/${post.slug}`} className="card lift featured">
-      <div className="featured__img">{post.cover && <img src={post.cover.url} alt="" />}</div>
+      {post.cover && <div className="featured__img"><img src={post.cover.url} alt="" /></div>}
       <div className="featured__body">
         <span className="pill-new">Latest</span>
         <h3>{post.title}</h3>
-        <p>{post.excerpt}</p>
+        {post.excerpt && <p>{post.excerpt}</p>}
         <div style={{ marginTop: "auto" }}>
           <PostMeta post={post} lang={false} />
         </div>

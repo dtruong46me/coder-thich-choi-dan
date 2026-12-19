@@ -12,27 +12,39 @@ export default async function HomePage() {
   const { site, home, profile, currently } = settings;
   const practicing = currently.items.find((i) => /practic/i.test(i.label))?.value;
 
-  const headline = home.headline || profile.fullName || profile.author || site.name;
-  const showIntro = home.showIntro && !!home.intro;
   const showActions = home.showLatestPost || home.showCv;
-  const showIntroPanel = home.showHeadline || showIntro || showActions;
+  const useProfile = home.showTerminal && !home.showHeadline && !(home.showIntro && home.intro);
+  const headline = home.showHeadline ? home.headline.trim() || site.name : useProfile ? site.name : "";
+  const intro = useProfile ? profile.intro || site.description : home.showIntro ? home.intro : "";
+  const showIntroPanel = !!(headline || intro || showActions);
 
   return (
     <main>
-      {!home.showHeadline && <h1 className="sr-only">{site.name}</h1>}
+      {!headline && <h1 className="sr-only">{site.name}</h1>}
       {(showIntroPanel || home.showTerminal) && (
-        <section className={home.showTerminal && showIntroPanel && (home.showHeadline || showIntro) ? "container hero" : "container hero hero--compact"}>
+        <section className={home.showTerminal && showIntroPanel ? "container hero" : "container hero hero--compact"}>
           {showIntroPanel && (
-            <div>
-              {home.showHeadline && <h1 className="hero__title">{headline}</h1>}
-              {showIntro && <p className="hero__lead">{home.intro}</p>}
+            <div className="hero__profile">
+              {headline && (
+                <>
+                  <div className="hero__eyebrow">
+                    <svg width="54" height="24" viewBox="0 0 54 24" aria-hidden="true">
+                      {[4, 10, 6, 16, 22, 12, 6, 14, 20, 8, 4, 10, 4].map((h, i) =>
+                        <rect key={i} x={i * 4 + 1} y={12 - h / 2} width="2.4" height={h} rx="1.2" fill="currentColor" />)}
+                    </svg>
+                    Code &amp; music
+                  </div>
+                  <h1 className="hero__title">{headline}</h1>
+                </>
+              )}
+              {intro && <p className="hero__lead">{intro}</p>}
               {showActions && (
                 <div className="hero__actions">
                   {home.showLatestPost && <Link href={featured ? `/blog/${featured.slug}` : "/blog"} className="btn btn--primary btn--lg">
                     {featured ? "View latest post" : "View posts"}
                     <Icon name="arrowRight" />
                   </Link>}
-                  {home.showCv && <Link href="/cv" className="btn btn--lg">My CV</Link>}
+                  {home.showCv && <Link href="/cv" className="btn btn--lg"><Icon name="file" size={16} /> My CV</Link>}
                 </div>
               )}
             </div>
@@ -47,7 +59,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section className="container split" style={{ paddingTop: 48, paddingBottom: 48 }}>
+      <section className="container split home-feed">
         <div className="split__main">
           <div className="section-head">
             <h2 className="h2">Latest writing</h2>

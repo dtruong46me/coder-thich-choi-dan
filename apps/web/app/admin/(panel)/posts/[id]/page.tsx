@@ -48,7 +48,7 @@ export default async function EditPostPage({ params }: { params: Params }) {
       knownTags={tags}
       webUrl={env.webUrl}
       author={settings.profile.handle || settings.profile.author}
-      defaultByline={admin.role === "owner" ? "" : admin.name || admin.email.split("@")[0]}
+      defaultDate={new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date())}
       canPublish={hasPermission(admin, "publish_posts")}
       canDelete={hasPermission(admin, "delete_posts")}
       canDuplicate={post?.type === "diary" ? canEditDiary : canWriteBlog}

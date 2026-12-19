@@ -19,6 +19,21 @@ type Props = {
 export function Shell({ admin, webUrl, counts, children }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem("admin.sidebar.collapsed") === "true");
+    } catch { /* Storage may be disabled. */ }
+  }, []);
+
+  function toggleSidebar() {
+    setCollapsed(!collapsed);
+    try {
+      localStorage.setItem("admin.sidebar.collapsed", String(!collapsed));
+    } catch { /* Keep the preference in memory. */ }
+  }
+
   useEffect(() => setOpen(false), [pathname]);
 
   const items: { href: string; label: string; icon: IconName; access: Access; count?: number; badge?: number }[] = [
@@ -31,29 +46,38 @@ export function Shell({ admin, webUrl, counts, children }: Props) {
   const active = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 
   return (
-    <div className="shell">
+    <div className="shell" data-collapsed={collapsed || undefined}>
       <header className="topbar">
         <button type="button" className="icon-btn" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(true)}>
           <Icon name="menu" size={18} />
         </button>
-        <Brand name="Admin" href="/admin" small />
+        <Brand name="Coder thích chơi đàn" href="/admin" small />
         <span className="grow" />
         <ThemeToggle />
       </header>
 
       {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
 
-      <aside className="sidebar" data-open={open} aria-label="Admin navigation">
+      <aside id="admin-sidebar" className="sidebar" data-open={open} aria-label="Admin navigation">
         <div className="sidebar__brand between">
           <Brand name="Coder thích chơi đàn" href="/admin" small />
+          <button type="button" className="icon-btn icon-btn--ghost sidebar__toggle"
+            aria-label={toggleLabel} title={toggleLabel} aria-expanded={!collapsed}
+            aria-controls="admin-sidebar" onClick={toggleSidebar}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="3" />
+              <path d="M9 4v16" />
+              <path d={collapsed ? "m14 9 3 3-3 3" : "m17 9-3 3 3 3"} />
+            </svg>
+          </button>
         </div>
-        {canCreate(admin) && <Link href="/admin/posts/new" className="btn btn--primary btn--block">
-          <Icon name="plus" /> New post
+        {canCreate(admin) && <Link href="/admin/posts/new" className="btn btn--primary btn--block" title="New post" aria-label="New post">
+          <Icon name="plus" /> <span>New post</span>
         </Link>}
         <span className="sidebar__label">Manage</span>
         <nav className="side-nav">
           {items.filter((i) => canAccess(admin, i.access)).map((i) => (
-            <Link key={i.href} href={i.href} aria-current={active(i.href) ? "page" : undefined}>
+            <Link key={i.href} title={i.label} aria-label={i.badge ? `${i.label}, ${i.badge} waiting` : i.label} href={i.href} aria-current={active(i.href) ? "page" : undefined}>
               <Icon name={i.icon} size={17} />
               <span>{i.label}</span>
               {i.count !== undefined && <span className="side-nav__count">{i.count}</span>}
@@ -68,8 +92,8 @@ export function Shell({ admin, webUrl, counts, children }: Props) {
 
         <div className="sidebar__foot">
           <nav className="side-nav">
-            <a href={webUrl} target="_blank" rel="noopener">
-              <Icon name="external" size={17} /> View site
+            <a href={webUrl} title="View site" aria-label="View site" target="_blank" rel="noopener">
+              <Icon name="external" size={17} /> <span>View site</span>
             </a>
           </nav>
           <div className="user-chip">

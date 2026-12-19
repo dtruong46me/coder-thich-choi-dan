@@ -59,8 +59,6 @@ export default async function BlogPage({ searchParams }: { searchParams: Search 
   return (
     <main className="container">
       <div className="page-head" style={{ paddingBottom: 0 }}>
-        <h1 className="page-title">Blog</h1>
-        <p className="page-lead">Every post in one place. Filter by tag, type or language.</p>
         <BlogExplorer
           key={`${sp.tag ?? ""}|${sp.collection ?? ""}`}
           posts={posts}

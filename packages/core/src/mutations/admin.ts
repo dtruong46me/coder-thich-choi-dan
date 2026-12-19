@@ -118,7 +118,14 @@ async function lockPost(id: number, user: AdminUser, db: Queryable): Promise<Loc
   return post;
 }
 
-export async function createPost(input: Input, creator: AdminUser): Promise<Result<{ id: number; slug: string }>> {
+async function publishIfRequested(input: Input, id: number, user: AdminUser, db: Queryable) {
+  if (input.publish !== true) return [];
+  if (!hasPermission(user, "publish_posts")) throw new HttpError(403, "Publishing permission required.");
+  if (!str(input.title, "Title", { max: 200 }).trim()) throw badRequest("Add a title before publishing.");
+  return (await publishLockedPost(id, await lockPost(id, user, db), db)).tags;
+}
+
+export async function createPost(input: Input, creator: AdminUser): Promise<Result<{ id: number; slug: string; updatedAt: string }>> {
   const title = str(input.title, "Title", { max: 200 }) || "Untitled";
   try {
     return await transaction(async (db) => {
@@ -128,9 +135,9 @@ export async function createPost(input: Input, creator: AdminUser): Promise<Resu
       const visibility = input.visibility ? oneOf(input.visibility, VISIBILITIES, "Visibility") : "public";
       if (type !== "diary" && !hasPermission(creator, "write_posts")) throw new HttpError(403, "You do not have permission to create blog drafts.");
       await checkPostDestination(creator, type, visibility, collectionId, true, db);
-      const row = await one<{ id: number }>(
+      const row = await one<{ id: number; updated_at: Date }>(
         `INSERT INTO posts (slug, title, excerpt, body_md, type, lang, visibility, collection_id, creator_email, cover_url, cover_alt, cover_caption, meta_public)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id, updated_at`,
         [
           slug,
           title,
@@ -149,7 +156,8 @@ export async function createPost(input: Input, creator: AdminUser): Promise<Resu
         db,
       );
       if (input.tags !== undefined) await setTags(row!.id, parseTags(input.tags), db);
-      return { data: { id: row!.id, slug }, tags: [] }; // drafts are not public
+      const tags = await publishIfRequested(input, row!.id, creator, db);
+      return { data: { id: row!.id, slug, updatedAt: row!.updated_at.toISOString() }, tags };
     });
   } catch (e) {
     fromDbError(e);
@@ -202,7 +210,8 @@ export async function updatePost(id: number, input: Input, user: AdminUser): Pro
       if (input.tags !== undefined) await setTags(id, parseTags(input.tags), db);
       // Metadata (visibility, collection, tags, slug) applies to the live post right away.
       const tags = current.status === "published" ? [...postTags(slug), TAGS.post(current.slug)] : [];
-      return { data: { slug, updatedAt: row!.updated_at.toISOString() }, tags };
+      tags.push(...await publishIfRequested(input, id, user, db));
+      return { data: { slug, updatedAt: row!.updated_at.toISOString() }, tags: [...new Set(tags)] };
     });
   } catch (e) {
     fromDbError(e);

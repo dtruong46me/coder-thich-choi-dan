@@ -34,11 +34,12 @@ public.
 | Method | Đường dẫn | Body / kết quả |
 | --- | --- | --- |
 | GET | `/api/admin/posts` | `{ posts: AdminPost[] }` (cả nháp, riêng tư; không kèm nội dung) |
-| POST | `/api/admin/posts` | `{ title, slug?, excerpt?, bodyMd?, type?, lang?, visibility?, collectionId?, tags? }` → `201 { id, slug }` (tạo bản nháp) |
+| POST | `/api/admin/posts` | `{ title, slug?, excerpt?, bodyMd?, type?, lang?, visibility?, collectionId?, tags?, publish? }` → `201 { id, slug, updatedAt }`. Mặc định lưu nháp, `publish: true` đăng ngay nếu có quyền. |
+| POST | `/api/admin/images` | Gửi trực tiếp JPEG, PNG hoặc WebP tối đa 4 MB. Trả về `{ url }` công khai. Cần quyền viết hoặc quản lý bài và BLOB_READ_WRITE_TOKEN. |
 | GET | `/api/admin/posts/:id` | `{ post }` kèm `bodyMd` của bản nháp |
-| PATCH | `/api/admin/posts/:id` | Gửi trường nào sửa trường đó: `title, slug, excerpt, bodyMd, coverUrl, coverAlt, coverCaption, type, lang, visibility, metaPublic, collectionId, tags`. Gửi kèm `updatedAt` lấy lúc mở editor: nếu bài đã bị lưu ở tab/máy khác thì trả `409`. |
+| PATCH | `/api/admin/posts/:id` | Gửi trường nào sửa trường đó: `title, slug, excerpt, bodyMd, coverUrl, coverAlt, coverCaption, type, lang, visibility, metaPublic, collectionId, tags`. Gửi kèm `updatedAt` lấy lúc mở editor: nếu bài đã bị lưu ở tab/máy khác thì trả `409`. Thêm `publish: true` để đăng trong cùng giao dịch. |
 | DELETE | `/api/admin/posts/:id` | Xoá bài, các phiên bản, bình luận, like |
-| POST | `/api/admin/posts/:id/publish` | Chép bản nháp thành phiên bản mới và đăng → `{ version }` |
+| POST | `/api/admin/posts/:id/publish` | Thay bản đã đăng bằng nội dung bản nháp hiện tại |
 | POST | `/api/admin/posts/:id/status` | `{ status: "draft" \| "published" \| "archived" }` (bỏ đăng, lưu trữ, khôi phục) |
 | POST | `/api/admin/posts/:id/duplicate` | → `201 { id, slug }` (bản sao riêng tư) |
 | GET | `/api/admin/posts/:id/revisions` | `{ revisions: [{ version, title, publishedAt, live }] }` |

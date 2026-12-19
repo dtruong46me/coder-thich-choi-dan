@@ -26,7 +26,8 @@ export function Menu({
     const r = anchor.current.getBoundingClientRect();
     const h = menu.current?.offsetHeight ?? 280;
     const below = window.innerHeight - r.bottom;
-    const right = Math.max(8, window.innerWidth - r.right);
+    const width = menu.current?.offsetWidth ?? 0;
+    const right = Math.max(8, window.innerWidth - Math.max(r.right, width + 8));
     setStyle(
       below < h + 12 && r.top > below
         ? { position: "fixed", right, bottom: window.innerHeight - r.top + 6, top: "auto" }

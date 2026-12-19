@@ -41,7 +41,9 @@ export function SiteHeader({ siteName, signInHref }: { siteName: string; signInH
         setDialog("shortcuts");
       } else if ((e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
         e.preventDefault();
-        setDialog("posts");
+        const localSearch = e.key === "/" && !document.querySelector("dialog[open]") && document.getElementById("blog-search");
+        if (localSearch) localSearch.focus();
+        else setDialog("posts");
       }
     };
     window.addEventListener("keydown", onKey);
@@ -70,17 +72,17 @@ export function SiteHeader({ siteName, signInHref }: { siteName: string; signInH
             title={`${searchShortcut} to search blog posts`}
             onClick={() => setDialog("posts")}
           >
-            <Icon name="search" />
-            <span>Search blog posts</span>
-            <kbd className="kbd">{searchShortcut}</kbd>
+            <Icon name="search" size={19} />
           </button>
           <button type="button" className="icon-btn command-trigger" aria-label="Open site shortcuts" aria-keyshortcuts=":" title="Site shortcuts (:)" onClick={() => setDialog("shortcuts")}>
-            <span aria-hidden="true">:</span>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="3" />
+              <path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6" />
+            </svg>
           </button>
           <LangMenu />
           <ThemeToggle />
           {signInHref && <a className="btn btn--sm header-sign-in" href={signInHref} aria-label="Sign in">
-            <Icon name="user" size={15} />
             <span>Sign in</span>
           </a>}
           <button
@@ -97,6 +99,7 @@ export function SiteHeader({ siteName, signInHref }: { siteName: string; signInH
       </div>
       <nav id="mobile-nav" aria-label="Main" className="mobile-nav" data-open={menuOpen}>
         {nav}
+        {signInHref && <a className="mobile-sign-in" href={signInHref}>Sign in</a>}
         <button type="button" className="mobile-command-trigger" onClick={() => {
           setMenuOpen(false);
           setDialog("shortcuts");

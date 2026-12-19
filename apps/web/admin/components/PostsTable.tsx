@@ -107,7 +107,7 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
       </div>
 
       <div className="card table-wrap">
-        <table className="table" style={{ minWidth: 880 }}>
+        <table className="table posts-table">
           <thead>
             <tr>
               <th scope="col">Title</th>

@@ -10,7 +10,7 @@ const BOOT_LENGTH = BOOT_COMMAND.length + GREETING.length;
 const Prompt = () => (
   <span>
     <span className="terminal__user">dinhtruong@ctcd</span>
-    <span className="terminal__dim">:~$</span>
+    :<span className="terminal__path">~</span>$
   </span>
 );
 
@@ -95,9 +95,26 @@ export function Terminal({ posts, whoami, practicing }: Props) {
     if (input.current) syncCaret(input.current);
   }, [value]);
 
+  useLayoutEffect(() => {
+    const pane = screen.current;
+    if (pane) pane.scrollTop = pane.scrollHeight;
+  }, [lines, value, booting]);
+
+  // Keep the prompt visible after rotation, unless the reader is browsing history.
   useEffect(() => {
-    screen.current?.scrollTo({ top: screen.current.scrollHeight, behavior: "smooth" });
-  }, [lines]);
+    const pane = screen.current!;
+    let pinned = true;
+    const track = () => { pinned = pane.scrollHeight - pane.clientHeight - pane.scrollTop < 2; };
+    const observer = new ResizeObserver(() => {
+      if (pinned) pane.scrollTop = pane.scrollHeight;
+    });
+    observer.observe(pane);
+    pane.addEventListener("scroll", track, { passive: true });
+    return () => {
+      observer.disconnect();
+      pane.removeEventListener("scroll", track);
+    };
+  }, []);
 
   const push = (...nodes: ReactNode[]) => setLines((ls) => [...ls, ...nodes.map((node) => ({ id: nextId.current++, node }))]);
 
@@ -119,12 +136,14 @@ export function Terminal({ posts, whoami, practicing }: Props) {
         return push(
           <div className="terminal__dim">
             <div>Commands</div>
-            <div><span className="tk-ty">hello</span> Show the greeting</div>
-            <div><span className="tk-ty">ls posts</span> List recent blog posts</div>
-            <div><span className="tk-ty">whoami</span> About the author</div>
-            <div><span className="tk-ty">play</span> Show what I’m practicing</div>
-            <div><span className="tk-ty">clear</span> Clear the terminal</div>
-            <div><kbd className="kbd">Esc</kbd> Leave the terminal</div>
+            <div><span className="terminal__command">hello</span> Show the greeting</div>
+            <div><span className="terminal__command">ls posts</span> List recent blog posts</div>
+            <div><span className="terminal__command">whoami</span> About the author</div>
+            <div><span className="terminal__command">play</span> Show what I’m practicing</div>
+            <div><span className="terminal__command">clear</span> Clear the terminal</div>
+            <div>Esc        Leave the terminal</div>
+            <div>Alt+Enter  Focus the terminal</div>
+            <div>:          Site shortcuts (outside the terminal)</div>
           </div>,
         );
       case "ls":
@@ -143,14 +162,14 @@ export function Terminal({ posts, whoami, practicing }: Props) {
       case "whoami":
         return push(<div>{whoami}</div>);
       case "play":
-        return push(<div className="tk-ty">♪ {practicing || "Something on the guitar"}. Imagine it, the speakers are off.</div>);
+        return push(<div className="terminal__command">♪ {practicing || "Something on the guitar"}. Imagine it, the speakers are off.</div>);
       case "clear":
         setShowIntro(false);
         return setLines([]);
       default:
         return push(
           <div className="terminal__dim">
-            zsh: command not found: {cmd}. Try <span className="tk-ty">help</span>.
+            bash: {cmd}: command not found. Try <span className="terminal__command">help</span>.
           </div>,
         );
     }
@@ -158,7 +177,16 @@ export function Terminal({ posts, whoami, practicing }: Props) {
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing) return;
-    if (e.key === "Escape") {
+    if (e.ctrlKey && e.key.toLowerCase() === "l") {
+      e.preventDefault();
+      setShowIntro(false);
+      setLines([]);
+    } else if (e.ctrlKey && e.key.toLowerCase() === "c" && !caret.selection) {
+      e.preventDefault();
+      push(<div><Prompt /> {value}^C</div>);
+      setValue("");
+      setCursor(-1);
+    } else if (e.key === "Escape") {
       e.preventDefault();
       setCursor(-1);
       leaveTerminal();
@@ -180,24 +208,15 @@ export function Terminal({ posts, whoami, practicing }: Props) {
 
   return (
     <div className="terminal-widget">
-      <div className="terminal-keys">
-        <span><kbd className="kbd">:</kbd> Open site shortcuts</span>
-        <button type="button" onClick={focusTerminal} aria-keyshortcuts="Alt+Enter">
-          <kbd className="kbd">Alt + Enter</kbd> Focus terminal
-        </button>
-      </div>
       <section aria-label="Interactive terminal" className="terminal">
         <div className="terminal__bar">
-          <div aria-hidden="true" className="terminal__lights">
-            <span style={{ background: "#e0684b" }} />
-            <span style={{ background: "#e0b04b" }} />
-            <span style={{ background: "#6db36a" }} />
-          </div>
-          <span style={{ flex: 1, textAlign: "center" }}>dinhtruong@coderthichchoidan: ~</span>
-          <span>zsh</span>
+          <span aria-hidden="true" className="terminal__glyph">&gt;_</span>
+          <span className="terminal__caption">dinhtruong@ctcd: ~</span>
+          <span>bash</span>
         </div>
         <div className="terminal__screen" ref={screen} onClick={(event) => {
           if ((event.target as HTMLElement).closest("a")) return;
+          if (!window.getSelection()?.isCollapsed) return;
           input.current?.focus({ preventScroll: true });
         }}>
           {showIntro && (
@@ -212,7 +231,7 @@ export function Terminal({ posts, whoami, practicing }: Props) {
                   {booting && <span className="terminal__block" aria-hidden="true" />}
                 </div>
               )}
-              {!booting && <div className="terminal__dim">Type <span className="tk-ty">help</span> for commands.</div>}
+              {!booting && <div className="terminal__dim">Type <span className="terminal__command">help</span> for commands.</div>}
             </>
           )}
           {lines.map((l) => (
@@ -234,6 +253,7 @@ export function Terminal({ posts, whoami, practicing }: Props) {
                 onScroll={(e) => syncCaret(e.currentTarget)}
                 onFocus={(e) => {
                   finishBoot();
+                  if (screen.current) screen.current.scrollTop = screen.current.scrollHeight;
                   syncCaret(e.currentTarget);
                 }}
                 autoComplete="off"
@@ -247,6 +267,17 @@ export function Terminal({ posts, whoami, practicing }: Props) {
               )}
             </span>
           </label>
+        </div>
+        <div className="terminal-commands" role="group" aria-label="Quick commands">
+          {["whoami", "ls posts", "play", "help"].map(command => (
+            <button key={command} type="button" onClick={() => { finishBoot(); run(command); }}>
+              <span aria-hidden="true">$ </span>{command}
+            </button>
+          ))}
+          <button className="terminal-focus" type="button" onClick={focusTerminal}
+            aria-label="Focus terminal" aria-keyshortcuts="Alt+Enter" title="Focus terminal (Alt + Enter)">
+            Alt ↵
+          </button>
         </div>
       </section>
     </div>

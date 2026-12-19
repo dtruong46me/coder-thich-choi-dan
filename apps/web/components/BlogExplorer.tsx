@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { fold, TYPE_LABEL } from "@ctcd/core/format";
 import type { PostType, PublicPost } from "@ctcd/core/types";
 import { Icon } from "@ctcd/ui/Icon";
@@ -33,6 +33,41 @@ export function BlogExplorer({
   const [sort, setSort] = useState<Sort>("newest");
   const [shown, setShown] = useState(pageSize);
 
+  const rail = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+
+  useEffect(() => {
+    const el = rail.current!;
+    const measure = () => {
+      const left = el.scrollLeft > 1;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setEdges(prev => prev.left === left && prev.right === right ? prev : { left, right });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    observer.observe(el.firstElementChild!);
+    el.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", measure);
+    };
+  }, [tags]);
+
+  useEffect(() => {
+    const list = rail.current;
+    const active = list?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (!list || !active) return;
+    const offset = active.getBoundingClientRect().left - list.getBoundingClientRect().left;
+    if (offset < 48 || offset + active.offsetWidth > list.clientWidth - 48)
+      list.scrollLeft += offset - (list.clientWidth - active.offsetWidth) / 2;
+  }, [tag]);
+
+  const scrollTags = (direction: number) => {
+    const el = rail.current!;
+    el.scrollBy({ left: direction * el.clientWidth * 0.75, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  };
+
   // keep shareable filters in the URL without navigating
   useEffect(() => {
     const p = new URLSearchParams();
@@ -64,28 +99,47 @@ export function BlogExplorer({
 
   return (
     <>
-      <div className="search-big">
-        <Icon name="search" size={18} />
-        <label htmlFor="q" className="sr-only">
-          Search posts
-        </label>
-        <input id="q" type="search" placeholder="Search posts, tags or collections…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <kbd className="kbd">/</kbd>
-      </div>
-
-      <div role="group" aria-label="Filter by tag" className="chips">
-        <button type="button" className="chip" aria-pressed={!tag} onClick={() => setTag("")}>
-          All <span className="chip__n">{posts.length}</span>
-        </button>
-        {tags.map((t) => (
-          <button key={t.tag} type="button" className="chip" aria-pressed={tag === t.tag} onClick={() => setTag(tag === t.tag ? "" : t.tag)}>
-            #{t.tag} <span className="chip__n">{t.count}</span>
+      <div className="blog-heading">
+        <h1 className="page-title">Blog</h1>
+        <span className="blog-total" aria-live="polite">
+          {visible.length} {visible.length === 1 ? "post" : "posts"}
+        </span>
+        {activeCollection && (
+          <button type="button" className="chip" aria-pressed="true" onClick={() => setCollection("")} aria-label={`Clear collection filter ${activeCollection.name}`}>
+            {activeCollection.name}
+            <Icon name="x" size={12} stroke={3} />
           </button>
-        ))}
+        )}
+        {filtered && (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => {
+              setQ("");
+              setTag("");
+              setCollection("");
+              setType("");
+              setLang("");
+            }}
+          >
+            Clear filters
+          </button>
+        )}
       </div>
-
-      <div className="filters">
-        <div className="row-wrap">
+      <div className="blog-toolbar">
+        <div className="search-big" role="search">
+          <Icon name="search" size={18} />
+          <label htmlFor="blog-search" className="sr-only">Search posts</label>
+          <input ref={search} id="blog-search" type="search" aria-keyshortcuts="/"
+            placeholder="Search posts, tags or collections…" value={q} onChange={e => setQ(e.target.value)} />
+          {q ? (
+            <button type="button" aria-label="Clear search" className="icon-btn icon-btn--ghost"
+              onClick={() => { setQ(""); search.current?.focus(); }}>
+              <Icon name="x" size={16} />
+            </button>
+          ) : <kbd className="kbd">/</kbd>}
+        </div>
+        <div className="blog-filters">
           <label>
             <span className="sr-only">Type</span>
             <select className="input" value={type} onChange={(e) => setType(e.target.value)}>
@@ -113,31 +167,27 @@ export function BlogExplorer({
               <option value="longest">Longest read</option>
             </select>
           </label>
-          {activeCollection && (
-            <button type="button" className="chip" aria-pressed="true" onClick={() => setCollection("")} aria-label={`Clear collection filter ${activeCollection.name}`}>
-              {activeCollection.name}
-              <Icon name="x" size={12} stroke={3} />
-            </button>
-          )}
-          {filtered && (
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => {
-                setQ("");
-                setTag("");
-                setCollection("");
-                setType("");
-                setLang("");
-              }}
-            >
-              Clear filters
-            </button>
-          )}
         </div>
-        <span className="mono muted" style={{ fontSize: 12.5 }} aria-live="polite">
-          {visible.length} {visible.length === 1 ? "post" : "posts"}
-        </span>
+      </div>
+      <div className="blog-topics" role="group" aria-label="Filter by tag">
+        {edges.left && <button className="topic-arrow topic-arrow--left" type="button" aria-label="Previous tags" onClick={() => scrollTags(-1)}>
+          <Icon name="chevronLeft" size={16} />
+        </button>}
+        <div className="topic-scroll" ref={rail}>
+          <div className="topic-list">
+            <button type="button" className="chip" aria-pressed={!tag} onClick={() => setTag("")}>
+              All <span className="chip__n">{posts.length}</span>
+            </button>
+            {tags.map((t) => (
+              <button key={t.tag} type="button" className="chip" aria-pressed={tag === t.tag} onClick={() => setTag(tag === t.tag ? "" : t.tag)}>
+                #{t.tag} <span className="chip__n">{t.count}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {edges.right && <button className="topic-arrow topic-arrow--right" type="button" aria-label="More tags" onClick={() => scrollTags(1)}>
+          <Icon name="chevronRight" size={16} />
+        </button>}
       </div>
 
       <div className="split" style={{ paddingBottom: 24 }}>

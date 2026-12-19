@@ -11,6 +11,8 @@ import { Menu } from "@ctcd/ui/Menu";
 import { ArticleContent } from "@ctcd/ui/ArticleContent";
 import { writeSource, readSource } from "@ctcd/core/post-source";
 import { api } from "@/admin/lib/client";
+import { imageMarkdown, readImage, type ImageFields } from "@ctcd/core/image-markdown";
+import { ImageDialog, type ImageRequest } from "./ImageDialog";
 import { StatusBadge } from "./StatusBadge";
 
 type Draft = {
@@ -31,7 +33,7 @@ type Draft = {
 const EMPTY: Draft = {
   title: "",
   slug: "",
-  bodyMd: writeSource({ title: "", subtitle: "", date: "", author: "" }, ""),
+  bodyMd: "",
   type: "article",
   lang: "vi",
   visibility: "public",
@@ -47,7 +49,7 @@ const fromPost = (p: AdminPost): Draft => ({
   title: p.title,
   slug: p.slug,
   bodyMd: writeSource({ title: p.title, subtitle: p.excerpt, date: readSource(p.bodyMd)?.date ?? "",
-    author: readSource(p.bodyMd)?.author ?? "" }, readSource(p.bodyMd)?.markdown ?? p.bodyMd),
+    author: readSource(p.bodyMd)?.author ?? "" }, readSource(p.bodyMd)?.markdown ?? p.bodyMd, true),
   type: p.type,
   lang: p.lang,
   visibility: p.visibility,
@@ -58,6 +60,58 @@ const fromPost = (p: AdminPost): Draft => ({
   coverAlt: p.coverAlt,
   coverCaption: p.coverCaption,
 });
+
+const VIS_ICON: Record<Visibility, IconName> = { public: "globe", unlisted: "link", private: "lock" };
+
+function VisibilityMenu({ value, disabled, onChange }: {
+  value: Visibility;
+  disabled: boolean;
+  onChange: (value: Visibility) => void;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <div className="post-audience">
+      <Menu trigger={props => (
+        <button type="button" className="btn btn--sm" ref={trigger} {...props}
+          title={VISIBILITY_LABEL[value]} aria-label={`Post visibility: ${VISIBILITY_LABEL[value]}`} disabled={disabled}
+          onKeyDown={e => {
+            if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+              e.preventDefault();
+              props.onClick();
+            }
+          }}>
+          <Icon name={VIS_ICON[value]} size={15} />
+          <span>{VISIBILITY_LABEL[value]}</span>
+          <Icon name="chevronDown" size={14} />
+        </button>
+      )}>
+        {close => VISIBILITIES.map((v, index) => (
+          <button key={v} type="button" className="menu-item" role="menuitemradio"
+            aria-checked={value === v} autoFocus={value === v} tabIndex={-1}
+            onKeyDown={e => {
+              if (e.key === "Tab") { close(); return; }
+              if (e.key === "Escape") { close(); trigger.current?.focus(); return; }
+              const n = VISIBILITIES.length;
+              const next = ({ ArrowDown: (index + 1) % n, ArrowUp: (index + n - 1) % n,
+                Home: 0, End: n - 1 } as Record<string, number>)[e.key];
+              if (next === undefined) return;
+              e.preventDefault();
+              e.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+            }}
+            onClick={() => {
+              close();
+              trigger.current?.focus();
+              if (v !== value && !disabled) onChange(v);
+            }}>
+            <Icon name={VIS_ICON[v]} size={16} />
+            <span className="grow">{VISIBILITY_LABEL[v]}</span>
+            {value === v && <Icon name="check" size={16} />}
+          </button>
+        ))}
+      </Menu>
+    </div>
+  );
+}
 
 const VIS_HELP: Record<Visibility, string> = {
   public: "Listed on the site and in search once published.",
@@ -78,7 +132,6 @@ const TOOLS: { label: string; icon: IconName; wrap?: [string, string]; line?: st
   { label: "List", icon: "list", line: "- " },
   { label: "Tip box", icon: "bulb", block: "> [!TIP] Title\n> Text of the tip." },
   { label: "Code block", icon: "file", block: "```rust file.rs\n\n```" },
-  { label: "Image", icon: "image", block: '![Alt text](/images/your-image.jpg "Caption")' },
 ];
 
 export function Editor({
@@ -92,7 +145,7 @@ export function Editor({
   canDuplicate,
   canEditBlog,
   canEditDiary,
-  defaultByline,
+  defaultDate,
 }: {
   post: AdminPost | null;
   collections: { id: number; name: string }[];
@@ -104,47 +157,82 @@ export function Editor({
   canDuplicate: boolean;
   canEditBlog: boolean;
   canEditDiary: boolean;
-  defaultByline: string;
+  defaultDate: string;
 }) {
   const router = useRouter();
   const { toast, confirm } = useFeedback();
-  const [draft, setDraft] = useState<Draft>(post ? fromPost(post) : { ...EMPTY, type: canEditBlog ? "article" : "diary", visibility: canEditBlog ? "public" : "private", bodyMd: writeSource({ title: "", subtitle: "", date: "", author: defaultByline }, "") });
-  const [updatedAt, setUpdatedAt] = useState(post?.updatedAt);
+  const [draft, setDraft] = useState<Draft>(() => post ? fromPost(post) : {
+    ...EMPTY,
+    type: canEditBlog ? "article" : "diary",
+    visibility: canEditBlog ? "public" : "private",
+    bodyMd: writeSource({ title: "", subtitle: "", date: defaultDate, author: "Dinh Truong" }, "", true),
+  });
   const [state, setState] = useState<SaveState>("saved");
   const [error, setError] = useState("");
   const [slugTouched, setSlugTouched] = useState(!!post?.publishedAt);
-  const [mode, setMode] = useState<"write" | "split" | "preview">("write");
+  const [mode, setMode] = useState<"write" | "split" | "preview">("split");
   const [tagDraft, setTagDraft] = useState("");
   const [publishing, setPublishing] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const saving = useRef<Promise<boolean> | null>(null);
-  const isNew = !post;
+  const record = useRef({ id: post?.id, updatedAt: post?.updatedAt });
+  const [postId, setPostId] = useState(post?.id);
+  const [status, setStatus] = useState<AdminPost["status"]>(post?.status ?? "draft");
+  const isNew = !postId;
+  const revision = useRef(0);
+  const [image, setImage] = useState<ImageRequest | null>(null);
+  const imageOpen = image !== null;
+
+  function changed() {
+    revision.current++;
+    setState("dirty");
+    setError("");
+  }
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
-    setDraft((d) => ({ ...d, [key]: value, ...(key === "title" && !slugTouched ? { slug: slugify(String(value)) } : {}) }));
-    setState("dirty");
+    setDraft(d => ({ ...d, [key]: value }));
+    changed();
   };
 
-  // ---------------------------------------------------------- saving
-  const save = useCallback(async (): Promise<boolean> => {
-    if (saving.current) return saving.current;
+  // Keep typing during a save. Only the exact revision sent can become clean.
+  const save = useCallback(async (publish = false): Promise<boolean> => {
+    const version = revision.current;
+    while (saving.current) {
+      if (!(await saving.current)) return false;
+      if (revision.current !== version) return false;
+    }
+    const source = readSource(draft.bodyMd);
+    if (!source || (publish && !source.title)) {
+      setState("error");
+      setError(!source ? "Check the four metadata fields and use YYYY-MM-DD for the date." : "Add a title before posting.");
+      return false;
+    }
     setState("saving");
     const work = (async () => {
       try {
-        const source = readSource(draft.bodyMd);
-        if (!source?.title) throw new Error("Enter a title and check the four metadata fields. Use YYYY-MM-DD for the date.");
-        const body = { ...draft, title: source.title, excerpt: source.subtitle, coverUrl: draft.coverUrl || null, slug: draft.slug || undefined,
+        const { id, updatedAt } = record.current;
+        const body = { ...draft, title: source.title, excerpt: source.subtitle, publish, updatedAt,
+          coverUrl: draft.coverUrl || null, slug: draft.slug || undefined,
           bodyMd: source.date || source.author ? writeSource({ ...source, title: "", subtitle: "" }, source.markdown) : source.markdown };
-        if (isNew) {
-          const created = await api<{ id: number }>("/posts", "POST", body);
-          router.replace(`/admin/posts/${created.id}`);
-          toast("Draft created");
-          return true;
+        const res = await api<{ id?: number; updatedAt: string; slug: string }>(
+          id ? `/posts/${id}` : "/posts", id ? "PATCH" : "POST", body);
+        record.current = { id: id ?? res.id, updatedAt: res.updatedAt };
+        if (!id && res.id) {
+          setPostId(res.id);
+          // Preserve focus, selection and edits made during the first save.
+          if (location.pathname === "/admin/posts/new")
+            window.history.replaceState(null, "", `/admin/posts/${res.id}`);
         }
-        const res = await api<{ updatedAt: string }>(`/posts/${post.id}`, "PATCH", { ...body, updatedAt });
-        setUpdatedAt(res.updatedAt);
-        setState("saved");
-        setError("");
+        if (publish) {
+          setStatus("published");
+          setSlugTouched(true);
+          toast("Posted · " + VISIBILITY_LABEL[draft.visibility]);
+        }
+        if (version === revision.current) {
+          if (!draft.slug) setDraft(d => ({ ...d, slug: res.slug }));
+          setState("saved");
+          setError("");
+        } else setState("dirty");
         return true;
       } catch (e) {
         setState("error");
@@ -153,68 +241,148 @@ export function Editor({
       }
     })();
     saving.current = work;
-    const saved = await work;
-    saving.current = null;
-    return saved;
-  }, [draft, isNew, post, updatedAt, router, toast]);
+    try { return await work; } finally { saving.current = null; }
+  }, [draft, toast]);
 
-  // autosave existing posts 1.5 s after the last change
   useEffect(() => {
-    if (isNew || state !== "dirty") return;
-    const t = setTimeout(save, 1500);
-    return () => clearTimeout(t);
-  }, [draft, state, isNew, save]);
+    if (state !== "dirty" || publishing) return;
+    const timer = setTimeout(() => void save(), 1500);
+    const flush = () => { if (document.hidden) void save(); };
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", flush);
+    };
+  }, [draft, state, save, publishing]);
+
+  // Only refresh a clean editor when returning from another device.
+  useEffect(() => {
+    if (!postId || state !== "saved" || imageOpen || publishing) return;
+    let active = true;
+    const refresh = async () => {
+      if (document.hidden) return;
+      const version = revision.current;
+      try {
+        const { post: fresh } = await api<{ post: AdminPost }>(`/posts/${postId}`);
+        if (!active || saving.current || revision.current !== version ||
+            (fresh.updatedAt === record.current.updatedAt && fresh.status === status)) return;
+        record.current.updatedAt = fresh.updatedAt;
+        setDraft(fromPost(fresh));
+        setStatus(fresh.status);
+        setSlugTouched(!!fresh.publishedAt);
+        toast("Latest changes loaded");
+      } catch (e) { if (active) toast((e as Error).message, "bad"); }
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [postId, state, status, imageOpen, publishing, toast]);
 
   // Ctrl/⌘+S saves; warn before leaving with unsaved changes
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() === "s" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        save();
+        if (!publishing && !imageOpen) void save();
       }
     };
     const onLeave = (e: BeforeUnloadEvent) => {
-      if (state === "dirty" || state === "saving") e.preventDefault();
+      if (state !== "saved" || imageOpen) e.preventDefault();
     };
+    const onNavigate = (event: MouseEvent) => {
+      if (state === "saved" && !imageOpen && !publishing) return;
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (!link || link.target || link.origin !== location.origin || link.hash) return;
+      event.preventDefault();
+      if (imageOpen || publishing) return;
+      const version = revision.current;
+      void save().then(ok => {
+        if (ok && version === revision.current) router.push(link.pathname + link.search);
+      });
+    };
+    document.addEventListener("click", onNavigate, true);
     window.addEventListener("keydown", onKey);
     window.addEventListener("beforeunload", onLeave);
     return () => {
+      document.removeEventListener("click", onNavigate, true);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("beforeunload", onLeave);
     };
-  }, [save, state]);
+  }, [save, state, imageOpen, publishing, router]);
 
   // ---------------------------------------------------------- actions
   const publish = async () => {
-    if (!readSource(draft.bodyMd)?.title) return toast("Add a title before publishing.", "bad");
+    if (publishing || imageOpen) return;
     setPublishing(true);
-    try {
-      if (state !== "saved" || isNew) {
-        if (!(await save())) return;
-        if (isNew) return; // the new post page opens; publish from there
-      }
-      await api(`/posts/${post!.id}/publish`, "POST");
-      toast("Published. The public site is updated.");
-      router.refresh();
-    } catch (e) {
-      toast((e as Error).message, "bad");
-    } finally {
-      setPublishing(false);
+    try { await save(true); } finally { setPublishing(false); }
+  };
+
+  const chooseImage = (target: "body" | "cover", file?: File, link?: string) => {
+    if (imageOpen || publishing) return;
+    if (target === "cover") {
+      setImage({ target, start: 0, end: 0, existing: draft.coverUrl
+        ? { url: draft.coverUrl, alt: draft.coverAlt, caption: draft.coverCaption } : undefined });
+      return;
+    }
+    const el = textarea.current;
+    if (!el) return;
+    const value = el.value;
+    let start = el.selectionStart;
+    let end = el.selectionEnd;
+    const boundary = value.indexOf("\n---", 4);
+    if (boundary < 0) return toast("Check the closing --- above your article.", "bad");
+    if (start < boundary + 4) start = end = value.length;
+    const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+    const lineEnd = value.indexOf("\n", start);
+    const line = value.slice(lineStart, lineEnd < 0 ? value.length : lineEnd);
+    const existing = !file && !link && end <= lineStart + line.length ? readImage(line) : null;
+    if (existing) {
+      setImage({ target, start: lineStart, end: lineStart + line.length, existing });
+    } else {
+      const selected = value.slice(start, end).trim();
+      const selectedUrl = /^https:\/\/\S+$/i.test(selected) ? selected : undefined;
+      setImage({ target, file, link: link ?? selectedUrl, start, end: selectedUrl ? end : start });
     }
   };
+
+  function insertImage(fields: ImageFields) {
+    if (!image) return;
+    setImage(null);
+    if (image.target === "cover") {
+      setDraft(d => ({ ...d, coverUrl: fields.url, coverAlt: fields.alt, coverCaption: fields.caption }));
+      changed();
+      return;
+    }
+    const before = draft.bodyMd.slice(0, image.start);
+    const after = draft.bodyMd.slice(image.end);
+    const block = imageMarkdown(fields);
+    const prefix = image.existing ? before : before.replace(/\n*$/, "") + "\n\n";
+    const suffix = image.existing ? after : "\n\n" + after.replace(/^\n*/, "");
+    updateSource(prefix + block + suffix);
+    const caret = prefix.length + block.length + (image.existing ? 0 : 2);
+    requestAnimationFrame(() => {
+      textarea.current?.focus();
+      textarea.current?.setSelectionRange(caret, caret);
+    });
+  }
 
   const action = async (label: string, work: () => Promise<unknown>) => {
     try {
       await work();
       toast(label);
-      router.refresh();
+      window.location.reload();
     } catch (e) {
       toast((e as Error).message, "bad");
     }
   };
 
   const remove = async () => {
-    if (!post) return;
+    if (!postId) return;
     const ok = await confirm({
       title: "Delete this post?",
       body: "The post, its comments and likes will be deleted. This cannot be undone.",
@@ -223,7 +391,7 @@ export function Editor({
     });
     if (!ok) return;
     try {
-      await api(`/posts/${post.id}`, "DELETE");
+      await api(`/posts/${postId}`, "DELETE");
       setState("saved");
       toast("Post deleted");
       router.push("/admin/posts");
@@ -273,12 +441,11 @@ export function Editor({
   function updateSource(value: string) {
     const title = readSource(value)?.title;
     setDraft((d) => ({ ...d, bodyMd: value, ...(title !== undefined ? { title, ...(!slugTouched ? { slug: slugify(title) } : {}) } : {}) }));
-    setState("dirty");
+    changed();
   }
 
   const source = readSource(draft.bodyMd);
   const words = (source?.markdown ?? "").split(/\s+/).filter(Boolean).length;
-  const status = post?.status ?? "draft";
   const canChangePrivacy = status !== "published" || canPublish;
 
   return (
@@ -288,35 +455,38 @@ export function Editor({
           <Link href="/admin/posts" className="icon-btn icon-btn--ghost" aria-label="Back to posts">
             <Icon name="arrowLeft" />
           </Link>
+          <h1 className="mobile-editor-title sr-only">{isNew ? "New post" : "Edit post"}</h1>
           <StatusBadge status={status} />
-          <SaveIndicator state={state} isNew={isNew} error={error} />
+          <div className="editor-save" aria-live="polite"><SaveIndicator state={state} isNew={isNew} error={error} /></div>
         </div>
-        <div className="row-wrap">
+        <div className="row-wrap post-actions">
           {!isNew && (
-            <a href={`${webUrl}/blog/${draft.slug}`} target="_blank" rel="noopener" className="btn btn--sm">
-              <Icon name="eye" size={14} /> Open on site
+            <a href={`${webUrl}/blog/${draft.slug}`} target="_blank" rel="noopener" className="btn btn--sm open-post" aria-label="Open on site">
+              <Icon name="eye" size={14} /> <span>Open on site</span>
             </a>
           )}
-          {isNew ? (
-            <button type="button" className="btn btn--sm btn--primary" onClick={save} disabled={state === "saving"}>
-              Create draft
+          <VisibilityMenu value={draft.visibility} disabled={!canChangePrivacy || publishing}
+            onChange={v => set("visibility", v)} />
+          <div className="post-buttons">
+            <button type="button" className="btn btn--sm btn--primary" disabled={publishing || imageOpen}
+              onClick={() => canPublish ? publish() : save()}>
+              {publishing ? <span className="spinner" /> : <Icon name={canPublish ? "send" : "check"} size={15} />}
+              {!canPublish ? "Save draft" : status === "published" ? <span><span className="publish-full">Publish changes</span><span className="publish-short">Update</span></span> : "Post"}
             </button>
-          ) : (
-            <>
-              <button type="button" className="btn btn--sm" onClick={save} disabled={state === "saved" || state === "saving"} title="Ctrl/⌘ + S">
-                Save
+            {canPublish && <Menu trigger={t => (
+              <button type="button" className="btn btn--sm btn--primary" aria-label="Post options" disabled={publishing || imageOpen} {...t}>
+                <Icon name="chevronDown" size={16} />
               </button>
-              {canPublish && (
-                <button type="button" className="btn btn--sm btn--primary" onClick={publish} disabled={publishing}>
-                  {publishing && <span className="spinner" />}
-                  <Icon name="send" size={14} />
-                  {status === "published" ? "Publish changes" : "Publish"}
-                </button>
-              )}
-              {(canPublish || canDelete || canDuplicate) && (
+            )}>
+              {close => <button type="button" className="menu-item" onClick={() => { close(); void save(); }}>
+                <Icon name="file" /> Save draft
+              </button>}
+            </Menu>}
+          </div>
+          {!isNew && (canPublish || canDelete || canDuplicate) && (
                 <Menu
                   trigger={(t) => (
-                    <button type="button" className="icon-btn icon-btn--ghost" aria-label="More actions" {...t}>
+                    <button type="button" disabled={state !== "saved" || imageOpen} className="icon-btn icon-btn--ghost" aria-label="More actions" {...t}>
                       <Icon name="more" size={18} />
                     </button>
                   )}
@@ -326,16 +496,16 @@ export function Editor({
                       {canPublish && (
                         <>
                           {status === "published" && (
-                            <button type="button" className="menu-item" onClick={() => (close(), action("Moved to drafts. It is no longer public.", () => api(`/posts/${post!.id}/status`, "POST", { status: "draft" })))}>
+                            <button type="button" className="menu-item" onClick={() => (close(), action("Moved to drafts. It is no longer public.", () => api(`/posts/${postId}/status`, "POST", { status: "draft" })))}>
                               <Icon name="eye" /> Unpublish
                             </button>
                           )}
                           {status !== "archived" ? (
-                            <button type="button" className="menu-item" onClick={() => (close(), action("Archived", () => api(`/posts/${post!.id}/status`, "POST", { status: "archived" })))}>
+                            <button type="button" className="menu-item" onClick={() => (close(), action("Archived", () => api(`/posts/${postId}/status`, "POST", { status: "archived" })))}>
                               <Icon name="archive" /> Archive
                             </button>
                           ) : (
-                            <button type="button" className="menu-item" onClick={() => (close(), action("Back in drafts", () => api(`/posts/${post!.id}/status`, "POST", { status: "draft" })))}>
+                            <button type="button" className="menu-item" onClick={() => (close(), action("Back in drafts", () => api(`/posts/${postId}/status`, "POST", { status: "draft" })))}>
                               <Icon name="refresh" /> Restore from archive
                             </button>
                           )}
@@ -348,7 +518,7 @@ export function Editor({
                           onClick={async () => {
                             close();
                             try {
-                              const { id } = await api<{ id: number }>(`/posts/${post!.id}/duplicate`, "POST");
+                              const { id } = await api<{ id: number }>(`/posts/${postId}/duplicate`, "POST");
                               toast("Duplicated as a private draft");
                               router.push(`/admin/posts/${id}`);
                             } catch (e) {
@@ -367,28 +537,31 @@ export function Editor({
                     </>
                   )}
                 </Menu>
-              )}
-            </>
           )}
         </div>
       </div>
-
+      {error && <p className="notice notice--bad" role="alert">{error}</p>}
+      {image && <ImageDialog request={image} onClose={() => setImage(null)} onInsert={insertImage} />}
       <div className="editor-grid">
         {/* ------------------------------------------------ writing area */}
         <div className="stack" style={{ gap: 14 }}>
-          <div><h1>{isNew ? "New post" : "Edit post"}</h1>
+          <div className="editor-intro"><h1>{isNew ? "New post" : "Edit post"}</h1>
             <p className="hint">Fill in the fields between the two --- lines, then write below. Use YYYY-MM-DD for date, or leave date and author blank to use site defaults.</p>
           </div>
           <div className="md-editor">
             <div role="toolbar" aria-label="Formatting" className="md-toolbar">
-              {TOOLS.map((t) => (
-                <button key={t.label} type="button" aria-label={t.label} title={t.label} onClick={() => applyTool(t)} disabled={mode === "preview" || state === "saving"}>
-                  <Icon name={t.icon} size={15} />
-                </button>
-              ))}
+              <div className="format-tools">
+                {TOOLS.map((t) => (
+                  <button key={t.label} type="button" aria-label={t.label} title={t.label} onClick={() => applyTool(t)} disabled={mode === "preview" || imageOpen || publishing}>
+                    <Icon name={t.icon} size={15} />
+                  </button>
+                ))}
+              </div>
+              <button type="button" title="Insert or edit image" aria-label="Image" aria-haspopup="dialog" onClick={() => chooseImage("body")}
+                disabled={mode === "preview" || imageOpen || publishing}><Icon name="image" size={16} /></button>
               <div role="radiogroup" aria-label="Editor view" className="segmented">
                 {(["write", "split", "preview"] as const).map((m) => (
-                  <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}>
+                  <button key={m} type="button" role="radio" disabled={imageOpen} aria-checked={mode === m} onClick={() => setMode(m)}>
                     {m[0].toUpperCase() + m.slice(1)}
                   </button>
                 ))}
@@ -403,7 +576,24 @@ export function Editor({
                   placeholder={"Write in Markdown.\n\n## A heading\n\nA paragraph with **bold**, *italic* and `code`."}
                   value={draft.bodyMd}
                   onChange={(e) => updateSource(e.target.value)}
-                  readOnly={state === "saving"}
+                  onPaste={e => {
+                    const file = e.clipboardData.files[0];
+                    const text = e.clipboardData.getData("text/plain").trim();
+                    if (file?.type.startsWith("image/")) {
+                      e.preventDefault();
+                      chooseImage("body", file);
+                    } else if (/^https:\/\/\S+\.(?:png|jpe?g|webp|gif|avif)(?:[?#]\S*)?$/i.test(text)
+                      && e.currentTarget.selectionStart >= draft.bodyMd.indexOf("\n---", 4) + 4) {
+                      e.preventDefault();
+                      chooseImage("body", undefined, text);
+                    }
+                  }}
+                  onDragOver={e => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
+                  onDrop={e => {
+                    const file = e.dataTransfer.files[0];
+                    if (file) { e.preventDefault(); chooseImage("body", file); }
+                  }}
+                  readOnly={publishing || imageOpen}
                   spellCheck={false}
                 />
               )}
@@ -427,9 +617,10 @@ export function Editor({
         </div>
 
         {/* ------------------------------------------------ side panels */}
-        <div className="editor-side" inert={state === "saving"}>
+        <div className="editor-side" inert={publishing || imageOpen}>
           <section className="card panel">
             <h2>Visibility</h2>
+            {status === "published" && <p className="hint">Visibility changes apply to the live post on save.</p>}
             <div role="radiogroup" aria-label="Visibility" className="segmented">
               {VISIBILITIES.map((v) => (
                 <button key={v} type="button" role="radio" aria-checked={draft.visibility === v} disabled={!canChangePrivacy} onClick={() => set("visibility", v)}>
@@ -560,6 +751,9 @@ export function Editor({
 
           <section className="card panel">
             <h2>Cover image</h2>
+            <button type="button" className="btn btn--sm" onClick={() => chooseImage("cover")}>
+              <Icon name="image" size={15} /> {draft.coverUrl ? "Edit cover" : "Add cover"}
+            </button>
             {draft.coverUrl && <img src={draft.coverUrl.startsWith("/") ? webUrl + draft.coverUrl : draft.coverUrl} alt="" className="cover-preview" />}
             <div className="field">
               <label htmlFor="cover" className="label">
@@ -598,7 +792,7 @@ function SaveIndicator({ state, isNew, error }: { state: SaveState; isNew: boole
         <span className="spinner" style={{ width: 12, height: 12 }} /> Saving…
       </span>
     );
-  if (state === "dirty") return <span className="save-state save-state--dirty">Unsaved changes</span>;
+  if (state === "dirty") return <span className="save-state save-state--dirty"><span>Unsaved<span className="save-detail"> changes</span></span></span>;
   if (state === "error")
     return (
       <span className="save-state save-state--error" title={error}>
@@ -607,7 +801,7 @@ function SaveIndicator({ state, isNew, error }: { state: SaveState; isNew: boole
     );
   return (
     <span className="save-state">
-      <Icon name="check" size={14} /> Draft saved
+      <Icon name="check" size={14} /> Saved
     </span>
   );
 }

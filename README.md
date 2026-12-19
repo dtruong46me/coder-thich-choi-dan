@@ -101,9 +101,19 @@ Chi tiết database, sao lưu, đẩy dữ liệu lên server: [docs/DATABASE.md
 
 ## Viết bài
 
-Editor dùng Markdown, có xem trước trực tiếp (Write / Split / Preview), tự lưu 1,5 giây sau khi ngừng gõ,
-`Ctrl/⌘ + S` để lưu ngay. Mỗi lần **Publish** tạo một phiên bản (v1, v2…) có thể khôi phục. Sửa bài đã đăng
-không ảnh hưởng trang public cho tới khi bấm **Publish changes**.
+Editor mở ở chế độ **Split**. Chọn **Image → Paste link** để chèn URL ảnh hoặc **Upload** để chọn file.
+Có thể kéo thả hoặc dán ảnh vào vùng viết. Chọn ảnh, nhập mô tả và chú thích, kiểm tra bản xem trước rồi bấm **Insert image**.
+Để sửa ảnh đã chèn, đặt con trỏ trên dòng Markdown của ảnh và bấm **Image**.
+
+Chọn Public, Unlisted hoặc Private rồi bấm **Post** để đăng ngay. Mũi tên cạnh Post mở **Save draft**.
+Tài khoản chỉ có quyền viết sẽ thấy nút lưu nháp. Phím tắt Ctrl/⌘ + S cũng lưu nháp.
+
+Editor tự lưu lên PostgreSQL sau 1,5 giây ngừng sửa khi metadata hợp lệ. Chờ **Saved**, sau đó mở
+cùng bài trong Admin → Posts trên thiết bị khác. Khi quay lại tab cũ, editor tải bản mới nếu tab
+không có thay đổi chưa lưu. Nếu hai máy sửa cùng lúc, chép lại phần đang sửa trước khi tải lại khi gặp lỗi xung đột.
+
+**Publish changes** thay nội dung đang hiển thị bằng bản mới. Quyền xem, slug, bộ sưu tập và thẻ
+của bài đã đăng có hiệu lực khi lưu. Xem [cách bật upload ảnh](docs/DEPLOY.md#ảnh-bài-viết).
 
 Cú pháp có thêm: khối code có tên file và dòng tô sáng `` ```rust chord.rs {6} ``, hộp ghi chú
 `> [!TIP] Tiêu đề` (hoặc NOTE, WARNING), ảnh `![alt](/images/a.jpg "chú thích")`.
@@ -122,7 +132,5 @@ Danh sách đầy đủ, kèm ví dụ: [docs/API.md](docs/API.md). Tóm tắt:
 - **Đăng nhập Google** đã code xong nhưng chưa có key: điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` theo
   [docs/GOOGLE_AUTH.md](docs/GOOGLE_AUTH.md). Trước khi deploy phải đặt `AUTH_DEV_LOGIN=false` (bản production
   luôn tắt nút này).
-- **Tải ảnh lên** chưa có: ảnh bìa và ảnh trong bài là đường dẫn (`/images/...` trong `apps/web/public` hoặc
-  URL `https://`).
 - **Giao diện tiếng Việt**: menu ngôn ngữ nhớ lựa chọn EN/VI nhưng chữ giao diện chưa được dịch.
 - Ảnh bìa mẫu là hình vẽ tạm (ảnh trong bản thiết kế là file upload của canvas, không tải về được).

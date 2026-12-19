@@ -33,3 +33,17 @@ Tạo .env.local ở thư mục gốc với cấu hình production. Chạy npm c
 - Mở / và /blog. Kiểm tra /api/health và /api/admin/health.
 - Mở /admin trong cửa sổ riêng tư. Trình duyệt phải chuyển đến /admin/login.
 - Đăng nhập Google và kiểm tra Dashboard, bài viết, bình luận và Settings.
+
+## Ảnh bài viết
+
+Trong Vercel Storage, tạo **Blob** với quyền **Public** và kết nối với project web ở môi trường Production.
+Kiểm tra BLOB_READ_WRITE_TOKEN đã được thêm rồi redeploy. Muốn thử ở máy cá nhân, thêm token vào
+.env.local ở thư mục gốc. Giữ token trên server. Khi chưa kết nối, vẫn có thể dùng URL HTTPS hoặc /images/...
+
+Chọn Image trên thanh Markdown hoặc Add cover cho ảnh bìa. Paste link dùng URL HTTPS trực tiếp mà không cần Blob. Upload dùng kho Blob. Chọn JPEG, PNG hoặc WebP
+tối đa 25 MB. Trình duyệt thu nhỏ ảnh lớn trước khi gửi (tối đa 4 MB). Server chuyển thành WebP tĩnh
+với cạnh dài tối đa 1920 px, loại metadata và chỉ lưu đường dẫn vào bài viết.
+
+**Ảnh có URL công khai ngay sau khi tải lên**, kể cả khi bài còn là nháp hoặc riêng tư.
+Không tải ảnh nhạy cảm. Xóa bài hoặc thay ảnh không xóa file trên Blob vì bài khác có thể dùng chung URL.
+Kiểm tra dung lượng và dọn ảnh không dùng trong Storage sau khi kiểm tra cả bản nháp và bản đã đăng.

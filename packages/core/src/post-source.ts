@@ -1,8 +1,12 @@
 const keys = ["title", "subtitle", "date", "author"] as const;
 type Fields = Record<(typeof keys)[number], string>;
 
-export function writeSource(fields: Fields, markdown: string) {
-  return ["---", ...keys.map((key) => key + ": " + fields[key].replace(/[\r\n]+/g, " ")), "---", "", markdown].join("\n");
+export function writeSource(fields: Fields, markdown: string, showDateHint = false) {
+  const lines = keys.map(key => {
+    const hint = showDateHint && key === "date" ? "  # YYYY-MM-DD" : "";
+    return key + ": " + fields[key].replace(/[\r\n]+/g, " ") + hint;
+  });
+  return ["---", ...lines, "---", "", markdown].join("\n");
 }
 
 export function readSource(source: string) {
@@ -16,6 +20,7 @@ export function readSource(source: string) {
     seen.add(match[1]);
     fields[match[1] as keyof Fields] = match[2].trim();
   }
+  fields.date = fields.date.replace(/(?:^|\s+)#\s*YYYY-MM-DD$/, "").trim();
   if (fields.author.length > 120 || (fields.date && (!/^\d{4}-\d{2}-\d{2}$/.test(fields.date)
       || new Date(fields.date + "T00:00:00Z").toJSON()?.slice(0, 10) !== fields.date))) return null;
   return { ...fields, markdown: lines.slice(6).join("\n").replace(/^\n/, "") };
