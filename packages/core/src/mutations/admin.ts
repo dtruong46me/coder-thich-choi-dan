@@ -121,14 +121,24 @@ async function lockPost(id: number, user: AdminUser, db: Queryable): Promise<Loc
 async function publishIfRequested(input: Input, id: number, user: AdminUser, db: Queryable) {
   if (input.publish !== true) return [];
   if (!hasPermission(user, "publish_posts")) throw new HttpError(403, "Publishing permission required.");
-  if (!str(input.title, "Title", { max: 200 }).trim()) throw badRequest("Add a title before publishing.");
   return (await publishLockedPost(id, await lockPost(id, user, db), db)).tags;
 }
 
-export async function createPost(input: Input, creator: AdminUser): Promise<Result<{ id: number; slug: string; updatedAt: string }>> {
-  const title = str(input.title, "Title", { max: 200 }) || "Untitled";
+async function defaultTitle(db: Queryable) {
+  // Serialize allocation across devices until the surrounding transaction commits.
+  await query("SELECT pg_advisory_xact_lock(hashtext('posts.untitled'))", [], db);
+  const row = await one<{ n: string }>(
+    `SELECT (1 + coalesce(max(greatest(
+        substring(title from '^Untitled ([0-9]{1,18})$')::numeric,
+        substring(slug from '^untitled-([0-9]{1,18})$')::numeric
+      )), 0))::text AS n FROM posts`, [], db);
+  return `Untitled ${row!.n}`;
+}
+
+export async function createPost(input: Input, creator: AdminUser): Promise<Result<{ id: number; title: string; slug: string; updatedAt: string }>> {
   try {
     return await transaction(async (db) => {
+      const title = str(input.title, "Title", { max: 200 }) || await defaultTitle(db);
       const slug = input.slug ? slugField(input.slug) : await uniqueSlug(title, db);
       const collectionId = input.collectionId ? int(input.collectionId, "Collection", { min: 1 }) : null;
       const type = input.type ? oneOf(input.type, POST_TYPES, "Type") : "article";
@@ -157,7 +167,7 @@ export async function createPost(input: Input, creator: AdminUser): Promise<Resu
       );
       if (input.tags !== undefined) await setTags(row!.id, parseTags(input.tags), db);
       const tags = await publishIfRequested(input, row!.id, creator, db);
-      return { data: { id: row!.id, slug, updatedAt: row!.updated_at.toISOString() }, tags };
+      return { data: { id: row!.id, title, slug, updatedAt: row!.updated_at.toISOString() }, tags };
     });
   } catch (e) {
     fromDbError(e);
@@ -168,12 +178,16 @@ export async function createPost(input: Input, creator: AdminUser): Promise<Resu
  * Saves draft fields. Pass `updatedAt` from when the editor loaded the post: if someone
  * saved in between (another tab or device), the save is refused with 409.
  */
-export async function updatePost(id: number, input: Input, user: AdminUser): Promise<Result<{ slug: string; updatedAt: string }>> {
+export async function updatePost(id: number, input: Input, user: AdminUser): Promise<Result<{ title: string; slug: string; updatedAt: string }>> {
   try {
     return await transaction(async (db) => {
       const current = await lockPost(id, user, db);
       if (typeof input.updatedAt === "string" && new Date(input.updatedAt).getTime() !== current.updated_at.getTime()) {
         throw conflict("This post was changed somewhere else. Reload to get the latest version.");
+      }
+      if (input.title !== undefined && !str(input.title, "Title", { max: 200 })) {
+        const title = /^Untitled [0-9]+$/.test(current.title) ? current.title : await defaultTitle(db);
+        input = { ...input, title, slug: input.slug || (current.has_published_copy ? current.slug : slugify(title)) };
       }
       const sets: string[] = [];
       const values: unknown[] = [];
@@ -202,8 +216,8 @@ export async function updatePost(id: number, input: Input, user: AdminUser): Pro
         sets.push(`slug = $${values.length}`);
       }
       values.push(id);
-      const row = await one<{ updated_at: Date }>(
-        `UPDATE posts SET ${[...sets, "updated_at = now()"].join(", ")} WHERE id = $${values.length} RETURNING updated_at`,
+      const row = await one<{ title: string; updated_at: Date }>(
+        `UPDATE posts SET ${[...sets, "updated_at = now()"].join(", ")} WHERE id = $${values.length} RETURNING title, updated_at`,
         values,
         db,
       );
@@ -211,7 +225,7 @@ export async function updatePost(id: number, input: Input, user: AdminUser): Pro
       // Metadata (visibility, collection, tags, slug) applies to the live post right away.
       const tags = current.status === "published" ? [...postTags(slug), TAGS.post(current.slug)] : [];
       tags.push(...await publishIfRequested(input, id, user, db));
-      return { data: { slug, updatedAt: row!.updated_at.toISOString() }, tags: [...new Set(tags)] };
+      return { data: { title: row!.title, slug, updatedAt: row!.updated_at.toISOString() }, tags: [...new Set(tags)] };
     });
   } catch (e) {
     fromDbError(e);
@@ -220,7 +234,9 @@ export async function updatePost(id: number, input: Input, user: AdminUser): Pro
 
 /** Replaces the published copy with the current draft. */
 async function publishLockedPost(id: number, p: LockedPost, db: Queryable): Promise<Result> {
-    if (!p.title.trim()) throw badRequest("Add a title before publishing.");
+    if (!p.title.trim()) {
+      await query("UPDATE posts SET title = $1 WHERE id = $2", [await defaultTitle(db), id], db);
+    }
     await query(
       `INSERT INTO published_posts (post_id, title, excerpt, body_md, cover_url, cover_alt, cover_caption)
        SELECT id, title, excerpt, body_md, cover_url, cover_alt, cover_caption FROM posts WHERE id = $1

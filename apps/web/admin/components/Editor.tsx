@@ -169,7 +169,7 @@ export function Editor({
   });
   const [state, setState] = useState<SaveState>("saved");
   const [error, setError] = useState("");
-  const [slugTouched, setSlugTouched] = useState(!!post?.publishedAt);
+  const [slugTouched, setSlugTouched] = useState(!!post && (!!post.publishedAt || post.slug !== slugify(post.title)));
   const [mode, setMode] = useState<"write" | "split" | "preview">("split");
   const [tagDraft, setTagDraft] = useState("");
   const [publishing, setPublishing] = useState(false);
@@ -202,9 +202,9 @@ export function Editor({
       if (revision.current !== version) return false;
     }
     const source = readSource(draft.bodyMd);
-    if (!source || (publish && !source.title)) {
+    if (!source) {
       setState("error");
-      setError(!source ? "Check the four metadata fields and use YYYY-MM-DD for the date." : "Add a title before posting.");
+      setError("Check the four metadata fields and use YYYY-MM-DD for the date.");
       return false;
     }
     setState("saving");
@@ -214,7 +214,7 @@ export function Editor({
         const body = { ...draft, title: source.title, excerpt: source.subtitle, publish, updatedAt,
           coverUrl: draft.coverUrl || null, slug: draft.slug || undefined,
           bodyMd: source.date || source.author ? writeSource({ ...source, title: "", subtitle: "" }, source.markdown) : source.markdown };
-        const res = await api<{ id?: number; updatedAt: string; slug: string }>(
+        const res = await api<{ id?: number; updatedAt: string; title: string; slug: string }>(
           id ? `/posts/${id}` : "/posts", id ? "PATCH" : "POST", body);
         record.current = { id: id ?? res.id, updatedAt: res.updatedAt };
         if (!id && res.id) {
@@ -229,7 +229,19 @@ export function Editor({
           toast("Posted · " + VISIBILITY_LABEL[draft.visibility]);
         }
         if (version === revision.current) {
-          if (!draft.slug) setDraft(d => ({ ...d, slug: res.slug }));
+          if (!source.title) {
+            const bodyMd = draft.bodyMd.replace(/^title:[ \t]*$/m, `title: ${res.title}`);
+            const el = textarea.current;
+            const end = draft.bodyMd.search(/^title:[ \t]*$/m);
+            const delta = bodyMd.length - draft.bodyMd.length;
+            const shift = (pos: number) => pos > end + 6 ? pos + delta : pos;
+            const selection = el && [shift(el.selectionStart), shift(el.selectionEnd)];
+            setDraft(d => ({ ...d, bodyMd, title: res.title, slug: res.slug }));
+            if (el && selection) requestAnimationFrame(() => {
+              if (el.value === bodyMd && document.activeElement === el)
+                el.setSelectionRange(selection[0], selection[1]);
+            });
+          } else if (!draft.slug) setDraft(d => ({ ...d, slug: res.slug }));
           setState("saved");
           setError("");
         } else setState("dirty");
@@ -269,7 +281,7 @@ export function Editor({
         record.current.updatedAt = fresh.updatedAt;
         setDraft(fromPost(fresh));
         setStatus(fresh.status);
-        setSlugTouched(!!fresh.publishedAt);
+        setSlugTouched(!!fresh.publishedAt || fresh.slug !== slugify(fresh.title));
         toast("Latest changes loaded");
       } catch (e) { if (active) toast((e as Error).message, "bad"); }
     };
@@ -440,7 +452,7 @@ export function Editor({
 
   function updateSource(value: string) {
     const title = readSource(value)?.title;
-    setDraft((d) => ({ ...d, bodyMd: value, ...(title !== undefined ? { title, ...(!slugTouched ? { slug: slugify(title) } : {}) } : {}) }));
+    setDraft((d) => ({ ...d, bodyMd: value, ...(title !== undefined ? { title, ...(!slugTouched && title !== d.title ? { slug: slugify(title) } : {}) } : {}) }));
     changed();
   }
 
