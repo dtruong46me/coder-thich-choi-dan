@@ -1,11 +1,17 @@
 node_modules/
 .next/
 out/
-coverage/
-playwright-report/
-test-results/
 *.tsbuildinfo
 next-env.d.ts
+
+# secrets
 .env
 .env*.local
+
+# local database (PGlite) and exports
+.data/
+backups/
+content-export.json
+
+.npm-cache/
 .DS_Store

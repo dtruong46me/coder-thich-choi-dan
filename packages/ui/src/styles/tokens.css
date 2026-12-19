@@ -1,0 +1,87 @@
+/* Design tokens. Colours come from the design canvas; dark is the default theme.
+   The inline script from ThemeScript sets data-theme on <html> before first paint. */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14110e;
+  --bg-elev: #17130f;
+  --sf: #1c1814;
+  --sf2: #241f1a;
+  --sf3: #2e2721;
+  --ink: #f3ece1;
+  --ink2: #d9cfc1;
+  --mu: #a3978a;
+  --ln: #2f2822;
+  --ln2: #3d352d;
+  --ac: #f0916a;
+  --ac-hover: #f4a483;
+  --aci: #1a0f08;
+  --acs: #3a2219;
+  --gd: #e6b65c;
+  --gds: #33291a;
+  --ok: #8fc79a;
+  --oks: #1d2a20;
+  --bad: #ff8a7a;
+  --bads: #3a1d19;
+  --info: #8fb4e6;
+  --infos: #1b2433;
+  --tb: #0f0d0b;
+  --tdim: #9b8f7f;
+  --tk-str: #b5cf8a;
+  --tk-num: #d7a6e8;
+  --tk-fn: #8fc1e3;
+  --shadow-color: 0 0% 0%;
+  --overlay: rgb(8 6 4 / 0.66);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f2ea;
+  --bg-elev: #faf7f1;
+  --sf: #fffcf6;
+  --sf2: #efe8dc;
+  --sf3: #e7ddcd;
+  --ink: #1d1915;
+  --ink2: #3b342c;
+  --mu: #6b6156;
+  --ln: #e3dacb;
+  --ln2: #d6cab6;
+  --ac: #a23b17;
+  --ac-hover: #8c3011;
+  --aci: #fff8f1;
+  --acs: #f6e2d6;
+  --gd: #7d5208;
+  --gds: #f3e7c9;
+  --ok: #2f6b3a;
+  --oks: #e2efe3;
+  --bad: #b42318;
+  --bads: #fbe4e0;
+  --info: #1f5aa6;
+  --infos: #e1ebf7;
+  --tb: #fffcf6;
+  --tdim: #7d7266;
+  --tk-str: #4d7a1f;
+  --tk-num: #8a3aa8;
+  --tk-fn: #1f5aa6;
+  --shadow-color: 30 30% 25%;
+  --overlay: rgb(40 30 20 / 0.35);
+}
+
+:root {
+  --sans: var(--font-sans), "Be Vietnam Pro", system-ui, sans-serif;
+  --serif: var(--font-serif), Newsreader, Georgia, serif;
+  --mono: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-pill: 999px;
+
+  --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.18);
+  --shadow-md: 0 8px 24px -12px hsl(var(--shadow-color) / 0.45);
+  --shadow-lg: 0 24px 60px -24px hsl(var(--shadow-color) / 0.6);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--ac) 35%, transparent);
+
+  --gutter: clamp(18px, 4vw, 32px);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

@@ -1,0 +1,25 @@
+import type { ReactNode } from "react";
+import { formatDate, readingMinutes } from "@ctcd/core/format";
+import { parseMarkdown } from "@ctcd/core/markdown";
+import { Prose } from "./Prose";
+
+export function ArticleContent({ title, subtitle, date, author, markdown, cover, collection, assetOrigin = "" }: {
+  title: string; subtitle: string; date: string; author: string; markdown: string;
+  cover?: { url: string; alt: string; caption?: string } | null; collection?: ReactNode; assetOrigin?: string;
+}) {
+  const blocks = parseMarkdown(markdown).map((block) => block.kind === "image" && block.src.startsWith("/")
+    ? { ...block, src: assetOrigin + block.src } : block);
+  return <>
+    <h1 className="entry-title">{title}</h1>
+    {subtitle && <p className="entry-subtitle">{subtitle}</p>}
+    <div className="meta entry-meta">
+      {date && <time dateTime={date}>{formatDate(date)}</time>}
+      {author && <span>{author}</span>}
+      <span>{readingMinutes(markdown)} min read</span>
+      {collection}
+    </div>
+    {cover && <figure className="entry-cover"><img src={cover.url} alt={cover.alt} />
+      {cover.caption && <figcaption>{cover.caption}</figcaption>}</figure>}
+    <Prose blocks={blocks} />
+  </>;
+}
