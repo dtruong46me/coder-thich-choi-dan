@@ -13,9 +13,6 @@ trình duyệt trên trang admin/public thì chạy, còn trang web lạ thì b�
 | --- | --- | --- |
 | GET | `/api/posts?tag=&collection=&q=` | Bài đã public, mới nhất trước. `q` tìm không dấu. |
 | GET | `/api/posts/:slug` | Một bài (public hoặc unlisted), kèm `bodyMd` |
-| GET | `/api/posts/:slug/comments` | Bình luận đã duyệt |
-| POST | `/api/posts/:slug/comments` | `{ "name": "minh" \| null, "body": "..." }` → `{ id, status: "pending" \| "approved" }`. Tối đa 5 lần/phút. |
-| POST | `/api/posts/:slug/like` | Bật/tắt like cho khách này (cookie `ctcd_vid`) → `{ liked, count }` |
 | POST | `/api/revalidate` | `Authorization: Bearer <REVALIDATE_SECRET>`, `{ "tags": ["posts"] }`. Dùng cho yêu cầu bên ngoài. |
 | GET | `/api/health` | `200 { ok: true }` khi kết nối được DB |
 | GET | `/rss.xml` | RSS 30 bài mới nhất |

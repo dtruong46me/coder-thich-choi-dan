@@ -51,7 +51,12 @@ export function SiteHeader({ siteName, signInHref }: { siteName: string; signInH
   }, []);
 
   const nav = LINKS.map((l) => (
-    <Link key={l.href} href={l.href} aria-current={isActive(pathname, l.href) ? "page" : undefined}>
+    <Link
+      key={l.href}
+      href={l.href}
+      prefetch={pathname === "/" && (l.href === "/blog" || l.href === "/diary") ? true : null}
+      aria-current={isActive(pathname, l.href) ? "page" : undefined}
+    >
       {l.label}
     </Link>
   ));

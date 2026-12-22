@@ -31,7 +31,6 @@ export type PublicPost = {
 
 export type PublicPostFull = PublicPost & {
   bodyMd: string;
-  likes: number;
   /** Set when an admin previews a post that is not public. */
   preview?: { status: PostStatus; visibility: Visibility; draft: boolean };
 };
@@ -56,14 +55,6 @@ export type PublicCollection = {
   updatedAt: string;
 };
 
-export type PublicComment = {
-  id: number;
-  parentId: number | null;
-  authorName: string | null;
-  isAuthor: boolean;
-  body: string;
-  createdAt: string;
-};
 
 /** A post as the admin sees it (the working draft plus publishing state). */
 export type AdminPost = {

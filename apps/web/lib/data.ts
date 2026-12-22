@@ -17,7 +17,15 @@ export const getPosts = cache(unstable_cache(q.listPosts, ["posts"], { tags: [TA
 export const getDiary = cache(unstable_cache(q.listDiary, ["diary"], { tags: [TAGS.posts, TAGS.collections], revalidate }));
 export const getLockedDiaryEntry = cache(q.getLockedDiaryEntry);
 
-export const getTags = cache(unstable_cache(q.listTags, ["tags"], { tags: [TAGS.posts], revalidate }));
+// Home and Blog already load every listed post with its tags.
+export const getTags = cache(async () => {
+  const counts = new Map<string, number>();
+  for (const post of await getPosts()) {
+    for (const tag of post.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+  return Array.from(counts, ([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+});
 
 export const getCollections = cache(
   unstable_cache(q.listCollections, ["collections"], { tags: [TAGS.collections, TAGS.posts], revalidate }),
@@ -26,13 +34,11 @@ export const getCollections = cache(
 const getCachedSettings = unstable_cache(q.getSettings, ["settings"], { tags: [TAGS.settings], revalidate });
 export const getSettings = cache(async () => withHomeSettings(await getCachedSettings()));
 
-export const getPost = cache((slug: string) =>
-  unstable_cache(() => q.getPost(slug), ["post", slug], { tags: [TAGS.posts, TAGS.post(slug)], revalidate })(),
+export const getArticle = cache((slug: string) =>
+  unstable_cache(() => q.getArticle(slug), ["article", slug], { tags: [TAGS.posts, TAGS.post(slug)], revalidate })(),
 );
 
-export const getComments = cache((slug: string, postId: number) =>
-  unstable_cache(() => q.listApprovedComments(postId), ["comments", slug], { tags: [TAGS.comments(slug), TAGS.post(slug)], revalidate })(),
-);
+export const getPost = async (slug: string) => (await getArticle(slug))?.post ?? null;
 
 export const getOlderPost = cache((publishedAt: string) =>
   unstable_cache(() => q.getOlderPost(publishedAt), ["older", publishedAt], { tags: [TAGS.posts], revalidate })(),
