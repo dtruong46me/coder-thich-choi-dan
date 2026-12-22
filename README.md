@@ -39,9 +39,9 @@ Có Docker và muốn dùng PostgreSQL thật: chạy `docker compose up -d` **t
 apps/
   web/                    trang public (Next.js, cổng 3000)
     app/(public)/(site)/           Home, blog, blog/[slug], collections, diary, about
-    app/api/              API public: posts, comments, like, revalidate, health
+    app/api/              API public: posts, revalidate, health
     app/rss.xml/          RSS
-    components/           header, search ⌘K, terminal, danh sách bài, like, bình luận…
+    components/           header, search ⌘K, terminal, danh sách bài…
     lib/data.ts           đọc dữ liệu CÓ CACHE (unstable_cache + tag)
     lib/viewer.ts         ai đang xem: chủ blog (cookie admin) hay khách (cookie ẩn danh)
 
@@ -54,7 +54,7 @@ packages/
   core/                   code dùng chung phía server (+ vài hàm chạy được trên trình duyệt)
     src/db.ts             kết nối PostgreSQL (pool)
     src/queries/          đọc: public.ts (chỉ dữ liệu đã public), admin.ts (mọi thứ)
-    src/mutations/        ghi: public.ts (bình luận, like), admin.ts (bài, collection, tag, comment, settings)
+    src/mutations/        admin.ts (bài, collection, tag, comment, settings)
     src/auth/             session (cookie) + Google OAuth
     src/markdown.ts       Markdown → khối nội dung (dùng cho trang bài viết và preview trong editor)
     src/cache.ts          tên cache tag
@@ -97,7 +97,7 @@ Chi tiết database, sao lưu, đẩy dữ liệu lên server: [docs/DATABASE.md
 2. **Cache.** Public cache mọi lần đọc DB (tối đa 5 phút). Mỗi lần admin lưu, Next.js gọi revalidateTag cho các trang liên quan.
 3. **Đăng nhập dùng chung cookie.** Khi bạn đã đăng nhập admin, trang public hiện thanh “Signed in as…”, nút
    **Edit** trên bài viết, và cho bạn **xem trước bản nháp** ngay tại địa chỉ bài viết. Để trống AUTH_COOKIE_DOMAIN.
-4. **Bình luận.** Khách bình luận ở public → vào hàng chờ **Pending** của admin → duyệt thì hiện ra.
+4. **Dữ liệu cũ.** Admin vẫn xem được bình luận cũ. Trang công khai đã bỏ bình luận và lượt thích.
 
 ## Viết bài
 
@@ -122,8 +122,7 @@ Cú pháp có thêm: khối code có tên file và dòng tô sáng `` ```rust ch
 
 Danh sách đầy đủ, kèm ví dụ: [docs/API.md](docs/API.md). Tóm tắt:
 
-- Public (`:3000`): `GET /api/posts`, `GET /api/posts/:slug`, `GET|POST /api/posts/:slug/comments`,
-  `POST /api/posts/:slug/like`, `POST /api/revalidate`, `GET /api/health`, `GET /rss.xml`
+- Public (`:3000`): `GET /api/posts`, `GET /api/posts/:slug`, `POST /api/revalidate`, `GET /api/health`, `GET /rss.xml`
 - Admin (`/admin`, cần đăng nhập): `/api/admin/posts` (+ `publish`, `status`, `duplicate`),
   `/api/admin/collections`, `/api/admin/tags`, `/api/admin/comments` (+ `reply`), `/api/admin/settings`, `/api/admin/stats`, `/api/admin/auth/*`
 

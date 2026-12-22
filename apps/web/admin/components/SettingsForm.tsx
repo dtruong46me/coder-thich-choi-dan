@@ -20,7 +20,6 @@ const SECTIONS: { id: SectionId; label: string; icon: IconName }[] = [
   { id: "home", label: "Home", icon: "dashboard" },
   { id: "profile", label: "About & author", icon: "user" },
   { id: "currently", label: "Currently", icon: "music" },
-  { id: "comments", label: "Comments & likes", icon: "comment" },
   { id: "team", label: "Team access", icon: "shield" },
   { id: "account", label: "My account", icon: "user" },
   { id: "connections", label: "Connections", icon: "link" },
@@ -218,17 +217,6 @@ export function SettingsForm({ initial, collections, account, members, roles }: 
             </Section>
           )}
 
-          {s && active === "comments" && (
-            <Section id="comments" title="Comments & likes" sub="How readers can respond to posts.">
-              <div>
-                <Toggle title="Allow comments" hint="Turn off to close comments on every post." checked={s.comments.allow} onChange={(v) => set("comments", "allow", v)} />
-                <Toggle title="Allow anonymous comments" hint="Readers can comment without a name." checked={s.comments.anonymous} onChange={(v) => set("comments", "anonymous", v)} />
-                <Toggle title="Hold new comments for review" hint="Comments appear only after you approve them." checked={s.comments.review} onChange={(v) => set("comments", "review", v)} />
-                <Toggle title="Allow likes" hint="One like per visitor per post." checked={s.comments.likes} onChange={(v) => set("comments", "likes", v)} />
-              </div>
-            </Section>
-          )}
-
           {active === "account" && (
             <Section id="account" title="My account" sub="Check which account you’re using and manage where it’s signed in.">
               <dl className="account-details">
@@ -388,7 +376,6 @@ function SettingsImpact({ section, settings, webUrl }: { section: SectionId; set
           ) : <p>Hidden on the homepage.</p>}
         </div>
       )}
-      {section === "comments" && <p className="hint">These controls affect the comment form, moderation and Like button on individual articles.</p>}
       <div className="row-wrap">
         {destinations.map(([label, path]) => (
           <a key={path} className="btn btn--sm" href={webUrl + path} target="_blank" rel="noopener">

@@ -1,5 +1,5 @@
 // Read queries for the public site. They only touch the `live_posts` view (published
-// content) plus approved comments and settings, so nothing private can leak.
+// content) and settings, so nothing private can leak.
 import { one, query } from "../db";
 import { postScope, postScopeWhere } from "../auth/posts";
 import { legacyProfileLinks } from "../profile-links";
@@ -11,7 +11,6 @@ import type {
   DiaryEntry,
   ProfileSettings,
   PublicCollection,
-  PublicComment,
   PublicPost,
   PublicPostFull,
   Settings,
@@ -69,15 +68,21 @@ export async function listPosts(): Promise<PublicPost[]> {
 }
 
 /** A post that can be opened by URL (listed or unlisted). */
-export async function getPost(slug: string): Promise<PublicPostFull | null> {
-  const r = await one<PostRow & { body_md: string; likes: number }>(
+export async function getArticle(slug: string) {
+  type Older = { slug: string; title: string } | null;
+  const r = await one<PostRow & { body_md: string; older: Older }>(
     `SELECT ${POST_COLUMNS}, lp.body_md,
-            (SELECT count(*) FROM likes l WHERE l.post_id = lp.id) AS likes
+            (SELECT json_build_object('slug', prev.slug, 'title', prev.title)
+             FROM live_posts prev
+             WHERE prev.listed AND prev.published_at < lp.published_at
+             ORDER BY prev.published_at DESC LIMIT 1) AS older
      FROM live_posts lp LEFT JOIN collections c ON c.id = lp.collection_id
      WHERE lp.slug = $1 AND lp.readable`,
     [slug],
   );
-  return r ? { ...toPost(r), bodyMd: r.body_md, likes: r.likes } : null;
+  if (!r) return null;
+  const post: PublicPostFull = { ...toPost(r), bodyMd: r.body_md };
+  return { post, older: r.older };
 }
 
 /** The working draft of any post, for the owner's preview. Call only for admins. */
@@ -99,7 +104,6 @@ export async function getPostPreview(slug: string, user: AdminUser): Promise<Pub
   return {
     ...toPost(r),
     bodyMd: r.body_md,
-    likes: 0,
     preview: { status: r.status as never, visibility: r.visibility as never, draft: r.draft },
   };
 }
@@ -112,7 +116,7 @@ export async function getMemberPost(slug: string, user: AdminUser): Promise<Publ
      WHERE lp.slug = $1 AND ${postScopeWhere(2)}`,
     [slug, ...postScope(user, "read")],
   );
-  return row ? { ...toPost(row), bodyMd: row.body_md, likes: 0 } : null;
+  return row ? { ...toPost(row), bodyMd: row.body_md } : null;
 }
 
 /** Private, published blog posts for members explicitly granted access. Never cached publicly. */
@@ -211,29 +215,6 @@ export async function listTags(): Promise<{ tag: string; count: number }[]> {
      FROM tags t JOIN post_tags pt ON pt.tag_id = t.id JOIN live_posts lp ON lp.id = pt.post_id AND lp.listed
      GROUP BY t.slug ORDER BY count DESC, t.slug`,
   );
-}
-
-export async function listApprovedComments(postId: number): Promise<PublicComment[]> {
-  const rows = await query<{
-    id: number;
-    parent_id: number | null;
-    author_name: string | null;
-    is_author: boolean;
-    body: string;
-    created_at: Date;
-  }>(
-    `SELECT id, parent_id, author_name, is_author, body, created_at
-     FROM comments WHERE post_id = $1 AND status = 'approved' ORDER BY created_at`,
-    [postId],
-  );
-  return rows.map((r) => ({
-    id: r.id,
-    parentId: r.parent_id,
-    authorName: r.author_name,
-    isAuthor: r.is_author,
-    body: r.body,
-    createdAt: r.created_at.toISOString(),
-  }));
 }
 
 // ---------------------------------------------------------------- settings

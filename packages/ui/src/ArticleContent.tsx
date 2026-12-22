@@ -3,11 +3,11 @@ import { formatDate, readingMinutes } from "@ctcd/core/format";
 import { parseMarkdown } from "@ctcd/core/markdown";
 import { Prose } from "./Prose";
 
-export function ArticleContent({ title, subtitle, date, author, markdown, cover, collection, assetOrigin = "" }: {
-  title: string; subtitle: string; date: string; author: string; markdown: string;
+export function ArticleContent({ title, subtitle, date, author, markdown, parsed, cover, collection, assetOrigin = "" }: {
+  title: string; subtitle: string; date: string; author: string; markdown: string; parsed?: ReturnType<typeof parseMarkdown>;
   cover?: { url: string; alt: string; caption?: string } | null; collection?: ReactNode; assetOrigin?: string;
 }) {
-  const blocks = parseMarkdown(markdown).map((block) => block.kind === "image" && block.src.startsWith("/")
+  const blocks = (parsed ?? parseMarkdown(markdown)).map((block) => block.kind === "image" && block.src.startsWith("/")
     ? { ...block, src: assetOrigin + block.src } : block);
   return <>
     <h1 className="entry-title">{title}</h1>

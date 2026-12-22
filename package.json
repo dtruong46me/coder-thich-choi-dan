@@ -13,6 +13,7 @@
     "build": "npm run build -w @ctcd/web",
     "build:web": "npm run build -w @ctcd/web",
     "start:web": "npm run start -w @ctcd/web",
+    "preview": "next start apps/web --hostname 127.0.0.1 --port 3100",
     "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/web --noEmit",
     "db:local": "node scripts/local-db.mjs",
     "db:migrate": "node scripts/db.mjs migrate",
