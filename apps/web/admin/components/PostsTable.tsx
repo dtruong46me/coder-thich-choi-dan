@@ -19,6 +19,13 @@ const TABS: [Tab, string][] = [
   ["archived", "Archived"],
 ];
 
+const SORTS: Record<string, [label: string, compare: (a: AdminPost, b: AdminPost) => number]> = {
+  updated: ["Last updated", (a, b) => b.updatedAt.localeCompare(a.updatedAt)],
+  oldest: ["Oldest update", (a, b) => a.updatedAt.localeCompare(b.updatedAt)],
+  published: ["Last published", (a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "")],
+  title: ["Title A–Z", (a, b) => a.title.localeCompare(b.title, "vi")],
+};
+
 export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, canWriteBlog, canEditDiary }: { posts: AdminPost[]; collections: { id: number; name: string }[]; webUrl: string; canPublish: boolean; canDelete: boolean; canWriteBlog: boolean; canEditDiary: boolean }) {
   const router = useRouter();
   const { toast, confirm } = useFeedback();
@@ -27,20 +34,24 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
   const [type, setType] = useState("");
   const [coll, setColl] = useState("");
   const [vis, setVis] = useState("");
+  const [sort, setSort] = useState("updated");
+  const [filtersOpen, setFiltersOpen] = useState(false); // phones only: wider screens always show them
   const [busy, setBusy] = useState<number | null>(null);
   const [refreshing, startRefresh] = useTransition();
 
   const filtered = useMemo(() => {
     const needle = fold(q.trim());
-    return posts.filter(
+    return posts.toSorted(SORTS[sort][1]).filter(
       (p) =>
         (!needle || fold(`${p.title} ${p.slug}`).includes(needle)) &&
         (!type || p.type === type) &&
         (!coll || String(p.collectionId ?? "none") === coll) &&
         (!vis || p.visibility === vis),
     );
-  }, [posts, q, type, coll, vis]);
+  }, [posts, q, type, coll, vis, sort]);
   const rows = tab === "all" ? filtered : filtered.filter((p) => p.status === tab);
+
+  const active = [type, coll, vis].filter(Boolean).length;
 
   const run = async (post: AdminPost, label: string, work: () => Promise<unknown>) => {
     setBusy(post.id);
@@ -76,11 +87,14 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
         ))}
       </div>
 
-      <div className="toolbar">
+      <div className="toolbar posts-toolbar" data-open={filtersOpen || undefined}>
         <div className="input-icon">
           <Icon name="search" />
           <input type="search" className="input input--pill" placeholder="Search title or slug" aria-label="Search posts" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
+        <button type="button" className="btn filter-toggle" aria-expanded={filtersOpen} aria-label={active ? `Filter and sort, ${active} active` : "Filter and sort"} onClick={() => setFiltersOpen(!filtersOpen)}>
+          <Icon name="filter" size={17} />{active > 0 && <span className="tab__n">{active}</span>}
+        </button>
         <select className="input" aria-label="Type" value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">All types</option>
           {POST_TYPES.map((t) => (
@@ -104,6 +118,14 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
             <option key={visibility} value={visibility}>{VISIBILITY_LABEL[visibility]}</option>
           ))}
         </select>
+        <select className="input" aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}>
+          {Object.entries(SORTS).map(([key, [label]]) => (
+            <option key={key} value={key}>{label}</option>
+          ))}
+        </select>
+        {active > 0 && (
+          <button type="button" className="btn btn--ghost posts-clear" onClick={() => { setType(""); setColl(""); setVis(""); }}>Clear filters</button>
+        )}
       </div>
 
       <div className="card table-wrap">
@@ -134,7 +156,7 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
                     )}
                   </AdminLink>
                 </td>
-                <td>
+                <td data-empty={!p.collectionName || undefined}>
                   {p.collectionName ?? <span className="muted">—</span>}
                   <div className="cell-note">{TYPE_LABEL[p.type]}</div>
                 </td>

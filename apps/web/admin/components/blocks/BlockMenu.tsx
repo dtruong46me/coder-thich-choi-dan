@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKey, type Ref, useImperativeHandle } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKey, type Ref, useImperativeHandle } from "react";
 import { Icon, type IconName } from "@ctcd/ui/Icon";
 import { findBlocks, type BlockItem } from "./catalog";
+import { Popover, type Anchor } from "./Popover";
 
 export type MenuKeys = { key: (e: { key: string; preventDefault: () => void }) => boolean };
-export type Anchor = { left: number; top: number; bottom: number };
+
+/** Touch screens: no automatic focus on the search box, which would open the keyboard over the list. */
+export const TOUCH = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
 export const BlockIcon = ({ icon }: { icon: BlockItem["icon"] }) =>
   /^H\d$/.test(icon) ? <span className="bk-h" aria-hidden="true">{icon}</span> : <Icon name={icon as IconName} size={17} />;
@@ -20,30 +23,12 @@ export function BlockMenu({ anchor, query, onPick, onClose, ref }: {
 }) {
   const [search, setSearch] = useState("");
   const [active, setActive] = useState(0);
-  const box = useRef<HTMLDivElement>(null);
-  const [style, setStyle] = useState({ left: anchor.left, top: anchor.bottom + 6, maxHeight: 380 });
+  const list = useRef<HTMLDivElement>(null);
   const items = findBlocks(query ?? search);
   const index = Math.min(active, items.length - 1);
 
   useEffect(() => setActive(0), [query, search]);
-  useEffect(() => { box.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [index]);
-  useLayoutEffect(() => {
-    const below = window.innerHeight - anchor.bottom - 16;
-    const above = anchor.top - 16;
-    const up = below < 260 && above > below;
-    const maxHeight = Math.min(380, Math.max(180, up ? above : below));
-    const height = Math.min(box.current?.scrollHeight ?? maxHeight, maxHeight);
-    setStyle({ left: Math.max(8, Math.min(anchor.left, window.innerWidth - 268)), top: up ? anchor.top - height - 6 : anchor.bottom + 6, maxHeight });
-  }, [anchor.left, anchor.top, anchor.bottom, items.length]);
-  useEffect(() => {
-    const outside = (e: Event) => { if (!box.current?.contains(e.target as Node)) onClose(); };
-    document.addEventListener("pointerdown", outside, true);
-    window.addEventListener("scroll", outside, true);
-    return () => {
-      document.removeEventListener("pointerdown", outside, true);
-      window.removeEventListener("scroll", outside, true);
-    };
-  }, [onClose]);
+  useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [index]);
 
   const key: MenuKeys["key"] = (e) => {
     if (e.key === "Escape") onClose();
@@ -59,9 +44,9 @@ export function BlockMenu({ anchor, query, onPick, onClose, ref }: {
 
   if (query !== undefined && !items.length) return null;
   return (
-    <div ref={box} className="bk-menu" style={style} onKeyDown={query === undefined ? (e: ReactKey) => { if (!e.nativeEvent.isComposing) key(e); } : undefined}>
-      {query === undefined && <input autoFocus value={search} placeholder="Insert block…" aria-label="Search blocks" onChange={(e) => setSearch(e.target.value)} />}
-      <div role="listbox" aria-label="Blocks">
+    <Popover anchor={anchor} onClose={onClose} onKeyDown={query === undefined ? (e: ReactKey) => { if (!e.nativeEvent.isComposing) key(e); } : undefined}>
+      {query === undefined && <input autoFocus={!TOUCH} value={search} placeholder="Insert block…" aria-label="Search blocks" onChange={(e) => setSearch(e.target.value)} />}
+      <div ref={list} role="listbox" aria-label="Blocks">
         {items.map((item, i) => (
           <div key={item.id}>
             {item.section !== items[i - 1]?.section && <div className="bk-menu__section">{item.section}</div>}
@@ -73,6 +58,6 @@ export function BlockMenu({ anchor, query, onPick, onClose, ref }: {
         ))}
         {!items.length && <p className="bk-menu__section">No matching block</p>}
       </div>
-    </div>
+    </Popover>
   );
 }
