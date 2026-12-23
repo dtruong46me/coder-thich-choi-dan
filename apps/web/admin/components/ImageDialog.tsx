@@ -13,6 +13,8 @@ export type ImageRequest = {
   file?: File;
   link?: string;
   existing?: ImageFields;
+  /** Set by the block editor, which places the image itself. */
+  apply?: (fields: ImageFields) => void;
 };
 
 function imageUrl(value: string) {

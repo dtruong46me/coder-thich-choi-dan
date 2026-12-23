@@ -25,6 +25,21 @@
   --bads: #3a1d19;
   --info: #8fb4e6;
   --infos: #1b2433;
+  --vio: #bfa3ee;
+  --hl-yellow: rgb(236 190 70 / 0.34);
+  --hl-blue: rgb(96 152 236 / 0.36);
+  --hl-green: rgb(94 184 118 / 0.34);
+  --hl-pink: rgb(232 104 150 / 0.34);
+  --hl-purple: rgb(158 124 236 / 0.36);
+  /* chart series: colour-blind checked against --sf, in this order */
+  --ch1: #338ced;
+  --ch2: #e76624;
+  --ch3: #00a888;
+  --ch4: #d28e05;
+  --ch5: #e24d8b;
+  --ch6: #0aac23;
+  --ch7: #9887ef;
+  --ch8: #eb6263;
   --tb: #0f0d0b;
   --tdim: #9b8f7f;
   --tk-str: #b5cf8a;
@@ -57,6 +72,20 @@
   --bads: #fbe4e0;
   --info: #1f5aa6;
   --infos: #e1ebf7;
+  --vio: #6c3fb5;
+  --hl-yellow: #ffe293;
+  --hl-blue: #c9dbfa;
+  --hl-green: #c8ebcf;
+  --hl-pink: #fbd0de;
+  --hl-purple: #dfd2fa;
+  --ch1: #257de0;
+  --ch2: #f47230;
+  --ch3: #00b894;
+  --ch4: #f2a600;
+  --ch5: #ee7fac;
+  --ch6: #008a17;
+  --ch7: #6a4ce2;
+  --ch8: #ec4647;
   --tb: #fffcf6;
   --tdim: #7d7266;
   --tk-str: #4d7a1f;
@@ -67,9 +96,9 @@
 }
 
 :root {
-  --sans: var(--font-sans), "Be Vietnam Pro", system-ui, sans-serif;
-  --serif: var(--font-serif), Newsreader, Georgia, serif;
-  --mono: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+  --sans: var(--font-sans), "Be Vietnam Pro", var(--font-serif-jp, "Noto Serif JP"), system-ui, sans-serif;
+  --serif: var(--font-serif), Newsreader, var(--font-serif-jp, "Noto Serif JP"), Georgia, serif;
+  --mono: var(--font-mono), "JetBrains Mono", var(--font-serif-jp, "Noto Serif JP"), ui-monospace, monospace;
 
   --r-sm: 8px;
   --r-md: 10px;
