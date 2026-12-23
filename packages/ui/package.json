@@ -7,5 +7,12 @@
   "exports": {
     "./styles.css": "./src/styles/index.css",
     "./*": "./src/*.tsx"
+  },
+  "dependencies": {
+    "katex": "^0.19.1",
+    "mermaid": "^13.0.0"
+  },
+  "devDependencies": {
+    "@types/katex": "^0.16.8"
   }
 }

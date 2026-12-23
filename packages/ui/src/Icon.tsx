@@ -232,6 +232,54 @@ const paths = {
       <path d="M4 21a8 8 0 0 1 16 0" />
     </>
   ),
+  underline: <path d="M6 4v7a6 6 0 0 0 12 0V4M5 21h14" />,
+  strike: <path d="M4 12h16M17 7a4 4 0 0 0-4-3h-2a4 4 0 0 0-3 6.5M7 17a4 4 0 0 0 4 3h2a4 4 0 0 0 3.5-6" />,
+  highlighter: <path d="m9 11-5 5v4h5l2-2M22 8l-8.5 8.5-6-6L16 2z" />,
+  textColor: <path d="M5 21h14M7 16l5-12 5 12M8.7 12h6.6" />,
+  paragraph: <path d="M4 6h16M4 12h16M4 18h9" />,
+  ordered: <path d="M10 6h10M10 12h10M10 18h10M4 4l1.5-1v5M4 14.5c0-2 3-2 3 0 0 1.5-3 2.5-3 4.5h3" />,
+  tasks: <path d="m3 6 1.5 1.5L7 5M3 13l1.5 1.5L7 12M11 6h10M11 13h10M11 19h10M3 19h4" />,
+  divider: <path d="M3 12h18M7 5h10M7 19h10" />,
+  table: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 10h18M3 15h18M10 4v16" />
+    </>
+  ),
+  tabs: <path d="M3 9V6a2 2 0 0 1 2-2h5l2 5h9v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 4h5l2 5" />,
+  columns: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M12 4v16" />
+    </>
+  ),
+  expand: <path d="M4 6l3 3 3-3M13 7h7M4 13h16M4 18h16" />,
+  cards: (
+    <>
+      <rect x="3" y="4" width="8" height="16" rx="2" />
+      <rect x="14" y="4" width="7" height="16" rx="2" />
+    </>
+  ),
+  tree: (
+    <>
+      <rect x="9" y="3" width="6" height="5" rx="1" />
+      <rect x="2" y="16" width="6" height="5" rx="1" />
+      <rect x="16" y="16" width="6" height="5" rx="1" />
+      <path d="M12 8v4M5 16v-4h14v4" />
+    </>
+  ),
+  steps: (
+    <>
+      <circle cx="6" cy="5" r="2" />
+      <circle cx="6" cy="19" r="2" />
+      <path d="M6 7v10M12 5h9M12 19h9M12 12h6" />
+    </>
+  ),
+  pie: <path d="M12 3a9 9 0 1 0 9 9h-9zM16 3.5A9 9 0 0 1 20.5 8H16z" />,
+  bars: <path d="M4 5h12M4 12h17M4 19h7" />,
+  sigma: <path d="M18 5H6l7 7-7 7h12" />,
+  undo: <path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
+  redo: <path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof paths;

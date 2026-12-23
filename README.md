@@ -101,7 +101,12 @@ Chi tiết database, sao lưu, đẩy dữ liệu lên server: [docs/DATABASE.md
 
 ## Viết bài
 
-Editor mở ở chế độ **Split**. Chọn **Image → Paste link** để chèn URL ảnh hoặc **Upload** để chọn file.
+Editor mở ở chế độ khối (**Editor**). Gõ `/` hoặc bấm **+** bên trái dòng để chèn khối, kéo nút chấm để đổi chỗ,
+bấm nút đó để đổi kiểu, nhân bản hoặc xoá. Bôi đen chữ để in đậm, tô nền, đổi màu, gắn link hoặc furigana.
+Bấm vào sơ đồ, biểu đồ hay công thức để sửa nội dung. Bài vẫn được lưu bằng Markdown; các tab
+**Markdown**, **Split** và **Preview** cho sửa trực tiếp mã nguồn.
+
+Ở tab Markdown, chọn **Image → Paste link** để chèn URL ảnh hoặc **Upload** để chọn file.
 Có thể kéo thả hoặc dán ảnh vào vùng viết. Chọn ảnh, nhập mô tả và chú thích, kiểm tra bản xem trước rồi bấm **Insert image**.
 Để sửa ảnh đã chèn, đặt con trỏ trên dòng Markdown của ảnh và bấm **Image**.
 
@@ -115,8 +120,24 @@ không có thay đổi chưa lưu. Nếu hai máy sửa cùng lúc, chép lại 
 **Publish changes** thay nội dung đang hiển thị bằng bản mới. Quyền xem, slug, bộ sưu tập và thẻ
 của bài đã đăng có hiệu lực khi lưu. Xem [cách bật upload ảnh](docs/DEPLOY.md#ảnh-bài-viết).
 
-Cú pháp có thêm: khối code có tên file và dòng tô sáng `` ```rust chord.rs {6} ``, hộp ghi chú
-`> [!TIP] Tiêu đề` (hoặc NOTE, WARNING), ảnh `![alt](/images/a.jpg "chú thích")`.
+### Cú pháp thêm
+
+| Muốn có | Cách viết |
+|---|---|
+| Tô nền vàng | `==chữ==` |
+| Màu chữ, nền, gạch chân | `[chữ]{red}`, `[chữ]{bg-blue}`, `[chữ]{red bg-yellow u}` |
+| Furigana | `{漢字\|かんじ}`, hoặc theo từng chữ `{漢字\|かん\|じ}` |
+| Hộp ghi chú | `> [!NOTE] Tiêu đề`, dòng sau `> nội dung`. Có NOTE, TIP, IMPORTANT, WARNING, CAUTION |
+| Code có tên file, tô dòng | ` ```rust chord.rs {6} ` |
+| Sơ đồ Mermaid, công thức | khối ` ```mermaid `, khối `$$` |
+| Nhúng video, nhạc | `@[tiêu đề](https://youtu.be/…)` trên một dòng riêng |
+| Mở rộng, tab, cột | `:::details Tiêu đề`, `:::tabs` + `::tab Tên`, `:::columns` + `::column`, kết thúc bằng `:::` |
+
+- Màu chữ: red, orange, gold, green, blue, purple, gray. Màu nền (`bg-`): blue, green, pink, purple. Nền vàng dùng `==`.
+- Khối trực quan: ` ```block:<loại> `, mỗi dòng một mục, các cột cách nhau bằng `|`. Loại: `tree`, `steps`, `levels`,
+  `numbers`, `stats`, `cards`, `media`, `donut`, `bars`. Trong `tree`, thụt dòng là cấp con. `# Tên` tạo tab.
+
+`npm test` kiểm tra Markdown không đổi khi đi qua editor.
 
 ## API
 

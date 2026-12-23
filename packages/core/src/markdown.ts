@@ -1,47 +1,52 @@
 import { readImage } from "./image-markdown";
+import { parseInline, plainText, safeUrl, type Run } from "./inline";
+import { isPanel, parsePanel, type Panel } from "./panels";
 
-// A small Markdown dialect for posts, rendered to typed blocks. Runs on the server
-// (public site) and in the browser (admin preview). All text is HTML-escaped; only the
-// inline marks below produce tags, so post bodies can never inject markup.
+// A small Markdown dialect for posts, parsed to typed blocks. Runs on the server (public
+// site) and in the browser (admin). Text becomes styled runs (see inline.ts), never HTML.
+// editor-doc.ts writes the same dialect back, so keep the two files in step.
 //
-//   ## Heading / ### Subheading
-//   paragraph text with `code`, **bold**, *italic*, [link](https://…)
+//   ## Heading / ### Subheading / #### Small heading
+//   paragraph text (inline marks: see parseInline); a line ending in "\\" breaks without starting a new paragraph
 //   ```rust chord.rs {6,8-9}      fenced code: language, optional file name, highlighted lines
+//   ```mermaid                    diagram          $$ … $$   formula (TeX)
+//   ```block:steps                panel, see panels.ts
 //   > quote
-//   > [!TIP] Title                callout (TIP, NOTE or WARNING), following "> " lines are its text
-//   - item / 1. item              lists
+//   > [!TIP] Title                GitHub alert (NOTE, TIP, IMPORTANT, WARNING, CAUTION)
+//   - item / 1. item / - [x] task lists, nested by indentation
+//   | a | b |                     table, second line | --- | --- |
 //   ![alt](url "caption")         image
+//   @[title](url)                 embedded page or link card
+//   :::details Title … :::        expandable section
+//   :::tabs, ::tab Title … :::    tabs             :::columns, ::column … :::   columns
 //   ---                           divider
 
+export type ListStyle = "bullet" | "ordered" | "task";
+export type ListItem = { text: Run[]; checked: boolean; children: Block[] };
+/** GitHub's five alerts. */
+export const TONES = ["note", "tip", "important", "warning", "caution"] as const;
+export type Tone = (typeof TONES)[number];
+export type Align = "left" | "center" | "right" | null;
+
 export type Block =
-  | { kind: "p"; html: string }
-  | { kind: "h2" | "h3"; id: string; text: string }
+  | { kind: "p"; text: Run[] }
+  | { kind: "h2" | "h3" | "h4"; id: string; text: Run[] }
   | { kind: "code"; lang: string; file: string; lines: string[]; highlight: number[] }
-  | { kind: "callout"; tone: "tip" | "note" | "warning"; title: string; html: string }
-  | { kind: "quote"; html: string }
-  | { kind: "list"; ordered: boolean; items: string[] }
+  | { kind: "mermaid" | "math"; source: string }
+  | ({ kind: "panel" } & Panel)
+  | { kind: "callout"; tone: Tone; title: string; paragraphs: Run[][] }
+  | { kind: "quote"; paragraphs: Run[][] }
+  | { kind: "list"; style: ListStyle; start: number; items: ListItem[] }
+  | { kind: "table"; align: Align[]; head: Run[][]; rows: Run[][][] }
   | { kind: "image"; src: string; alt: string; caption: string }
+  | { kind: "embed"; url: string; title: string }
+  | { kind: "details"; title: string; blocks: Block[] }
+  | { kind: "tabs"; tabs: { title: string; blocks: Block[] }[] }
+  | { kind: "columns"; columns: Block[][] }
   | { kind: "hr" };
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-const safeUrl = (url: string) => (/^(https?:\/\/|\/(?!\/)|#|mailto:)/i.test(url) ? url : "#");
-
-/** Inline marks → HTML (input is raw Markdown, output is escaped HTML). */
-export function inline(md: string): string {
-  const codes: string[] = [];
-  let s = md.replace(/`([^`]+)`/g, (_, c: string) => `\u0000${codes.push(c) - 1}\u0000`);
-  s = esc(s)
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1<em>$2</em>")
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text: string, url: string) => {
-      const href = safeUrl(url.replace(/&amp;/g, "&"));
-      const external = /^https?:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : "";
-      return `<a href="${esc(href)}"${external}>${text}</a>`;
-    });
-  return s.replace(/\u0000(\d+)\u0000/g, (_, i: string) => `<code>${esc(codes[Number(i)])}</code>`);
-}
 
 const headingId = (text: string, used: Set<string>) => {
   const base =
@@ -67,10 +72,127 @@ const parseRanges = (spec: string) =>
     })
     .filter((n) => n > 0);
 
+const FENCE = /^(`{3,})\s*([^`]*)$/;
+const LIST = /^(\s*)([-*]|\d{1,9}\.)(?:\s+(.*))?$/;
+const HEADING = /^(#{2,4})\s+(.+)$/;
+const RULE = /^(-{3,}|\*{3,})\s*$/;
+const CONTAINER = /^:::(details|tabs|columns)(?:\s+(.*))?$/;
+const EMBED = /^@\[((?:\\.|[^\]\\])*)\]\((https?:\/\/[^)\s]+)\)\s*$/i;
+const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+
+const isTable = (lines: string[], i: number) =>
+  lines[i].includes("|") && !!lines[i + 1]?.includes("|") && TABLE_RULE.test(lines[i + 1]);
+
+const startsBlock = (lines: string[], i: number) => {
+  const line = lines[i];
+  return FENCE.test(line) || HEADING.test(line) || RULE.test(line) || line.startsWith(">") || LIST.test(line) ||
+    line.startsWith("![") || line.trim() === "$$" || CONTAINER.test(line) || EMBED.test(line) || isTable(lines, i);
+};
+
+/** A trailing backslash (not an escaped one) is a line break; other line ends are spaces. */
+const breaksLine = (line: string) => /(^|[^\\])(\\\\)*\\$/.test(line);
+const joinLines = (lines: string[]) =>
+  lines.map((line, i) => (i === lines.length - 1 ? line : breaksLine(line) ? line.slice(0, -1) + "\n" : line + " ")).join("");
+
+const paragraphs = (lines: string[]): Run[][] => {
+  const out: string[][] = [[]];
+  for (const line of lines) {
+    if (line.trim()) out.at(-1)!.push(line.trim());
+    else if (out.at(-1)!.length) out.push([]);
+  }
+  return out.filter((p) => p.length).map((p) => parseInline(joinLines(p)));
+};
+
+function tableCells(line: string): Run[][] {
+  const inner = line.trim().replace(/^\|/, "").replace(/(^|[^\\])\|$/, "$1");
+  return inner.split(/(?<!\\)\|/).map((cell) => parseInline(cell.trim().replace(/\\\|/g, "|").replace(/(?<!\\)<br\s*\/?>/gi, "\n")));
+}
+
+function parseList(lines: string[], start: number): { block: Extract<Block, { kind: "list" }>; next: number } {
+  const read = (line: string | undefined) => {
+    const m = line === undefined ? null : LIST.exec(line);
+    if (!m) return null;
+    const task = /^\[([ xX])\](?:\s+(.*))?$/.exec(m[3] ?? "");
+    const ordered = /\d/.test(m[2]);
+    return {
+      indent: m[1].replace(/\t/g, "    ").length,
+      style: (ordered ? "ordered" : task ? "task" : "bullet") as ListStyle,
+      number: ordered ? Number.parseInt(m[2], 10) : 1,
+      checked: !ordered && !!task && task[1] !== " ",
+      text: !ordered && task ? task[2] ?? "" : m[3] ?? "",
+    };
+  };
+  const first = read(lines[start])!;
+  const items: ListItem[] = [];
+  let i = start;
+  for (let item = read(lines[i]); item && item.indent >= first.indent; item = read(lines[i])) {
+    if (items.length && item.indent >= first.indent + 2) {
+      const child = parseList(lines, i);
+      items.at(-1)!.children.push(child.block);
+      i = child.next;
+      continue;
+    }
+    if (item.style !== first.style) break;
+    const text = [item.text];
+    i++;
+    while (breaksLine(text.at(-1)!) && lines[i]?.trim()) text.push(lines[i++].trim());
+    items.push({ text: parseInline(joinLines(text)), checked: item.checked, children: [] });
+  }
+  return { block: { kind: "list", style: first.style, start: first.number, items }, next: i };
+}
+
+/** Lines up to the ":::" that closes the container opened before `start`. */
+function containerBody(lines: string[], start: number) {
+  let depth = 1;
+  let fence = "";
+  let i = start;
+  for (; i < lines.length; i++) {
+    const mark = FENCE.exec(lines[i])?.[1];
+    if (fence) {
+      if (mark && mark.length >= fence.length && lines[i].trim() === mark) fence = "";
+    } else if (mark) fence = mark;
+    else if (CONTAINER.test(lines[i])) depth++;
+    else if (/^:::\s*$/.test(lines[i]) && --depth === 0) break;
+  }
+  return { body: lines.slice(start, i), next: i + 1 };
+}
+
+/** Splits a tabs or columns body at its own "::tab" / "::column" lines, not at nested ones. */
+function containerParts(body: string[], name: "tab" | "column") {
+  const marker = new RegExp(`^::${name}(?:\\s+(.*))?$`);
+  const parts: { title: string; lines: string[] }[] = [];
+  for (let i = 0; i < body.length; ) {
+    const m = marker.exec(body[i]);
+    if (m) {
+      parts.push({ title: m[1]?.trim() ?? "", lines: [] });
+      i++;
+      continue;
+    }
+    if (!parts.length) {
+      if (!body[i].trim()) {
+        i++;
+        continue;
+      }
+      parts.push({ title: "", lines: [] });
+    }
+    const fence = FENCE.exec(body[i])?.[1];
+    let next = i + 1;
+    if (fence) {
+      while (next < body.length && !(body[next].trim().startsWith(fence) && /^`+$/.test(body[next].trim()))) next++;
+      next++;
+    } else if (CONTAINER.test(body[i])) next = containerBody(body, i + 1).next;
+    parts.at(-1)!.lines.push(...body.slice(i, next));
+    i = next;
+  }
+  return parts;
+}
+
 export function parseMarkdown(md: string): Block[] {
-  const lines = md.replace(/\r\n?/g, "\n").split("\n");
+  return parseBlocks(md.replace(/\r\n?/g, "\n").split("\n"), new Set());
+}
+
+function parseBlocks(lines: string[], used: Set<string>): Block[] {
   const blocks: Block[] = [];
-  const used = new Set<string>();
   let i = 0;
 
   while (i < lines.length) {
@@ -81,26 +203,57 @@ export function parseMarkdown(md: string): Block[] {
       continue;
     }
 
-    // fenced code
-    const fence = line.match(/^```\s*([\w+-]*)\s*([^\s{]*)?\s*(?:\{([\d,\s-]+)\})?\s*$/);
+    const fence = FENCE.exec(line);
     if (fence) {
       const body: string[] = [];
       i++;
-      while (i < lines.length && !/^```\s*$/.test(lines[i])) body.push(lines[i++]);
+      while (i < lines.length && !(/^`+\s*$/.test(lines[i]) && lines[i].trim().length >= fence[1].length)) body.push(lines[i++]);
       i++; // closing fence
-      blocks.push({ kind: "code", lang: fence[1] || "text", file: fence[2] || "", lines: body, highlight: parseRanges(fence[3] ?? "") });
+      const [, lang, info] = /^(\S*)\s*(.*)$/.exec(fence[2].trim())!;
+      const panel = lang.startsWith("block:") ? lang.slice(6) : "";
+      if (lang === "mermaid") blocks.push({ kind: "mermaid", source: body.join("\n") });
+      else if (isPanel(panel)) blocks.push({ kind: "panel", ...parsePanel(panel, info, body) });
+      else {
+        const spec = /^(.*?)\s*(?:\{([\d,\s-]+)\})?$/.exec(fence[2].trim())!;
+        const [, name, file] = /^(\S*)\s*(.*)$/.exec(spec[1])!;
+        blocks.push({ kind: "code", lang: name || "text", file, lines: body, highlight: parseRanges(spec[2] ?? "") });
+      }
       continue;
     }
 
-    const h = line.match(/^(#{2,3})\s+(.+)$/);
+    const formula = /^\$\$(.+)\$\$\s*$/.exec(line);
+    if (formula || line.trim() === "$$") {
+      const body: string[] = formula ? [formula[1].trim()] : [];
+      i++;
+      if (!formula) {
+        while (i < lines.length && lines[i].trim() !== "$$") body.push(lines[i++]);
+        i++;
+      }
+      blocks.push({ kind: "math", source: body.join("\n") });
+      continue;
+    }
+
+    const container = CONTAINER.exec(line);
+    if (container) {
+      const { body, next } = containerBody(lines, i + 1);
+      i = next;
+      const title = container[2]?.trim() ?? "";
+      if (container[1] === "details") blocks.push({ kind: "details", title, blocks: parseBlocks(body, used) });
+      else if (container[1] === "tabs") {
+        blocks.push({ kind: "tabs", tabs: containerParts(body, "tab").map((t) => ({ title: t.title, blocks: parseBlocks(t.lines, used) })) });
+      } else blocks.push({ kind: "columns", columns: containerParts(body, "column").map((c) => parseBlocks(c.lines, used)) });
+      continue;
+    }
+
+    const h = HEADING.exec(line);
     if (h) {
-      const text = h[2].trim();
-      blocks.push({ kind: h[1].length === 2 ? "h2" : "h3", id: headingId(text, used), text });
+      const text = parseInline(h[2].trim());
+      blocks.push({ kind: `h${h[1].length}` as "h2" | "h3" | "h4", id: headingId(plainText(text), used), text });
       i++;
       continue;
     }
 
-    if (/^(-{3,}|\*{3,})\s*$/.test(line)) {
+    if (RULE.test(line)) {
       blocks.push({ kind: "hr" });
       i++;
       continue;
@@ -113,53 +266,64 @@ export function parseMarkdown(md: string): Block[] {
       continue;
     }
 
+    const embed = EMBED.exec(line);
+    if (embed) {
+      blocks.push({ kind: "embed", title: embed[1].replace(/\\([\\\]])/g, "$1"), url: embed[2] });
+      i++;
+      continue;
+    }
+
     if (line.startsWith(">")) {
       const quoted: string[] = [];
       while (i < lines.length && lines[i].startsWith(">")) quoted.push(lines[i++].replace(/^>\s?/, ""));
-      const callout = quoted[0].match(/^\[!(TIP|NOTE|WARNING)\]\s*(.*)$/i);
+      const callout = quoted[0].match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*)$/i);
       if (callout) {
         blocks.push({
           kind: "callout",
-          tone: callout[1].toLowerCase() as "tip" | "note" | "warning",
-          title: callout[2] || callout[1][0] + callout[1].slice(1).toLowerCase(),
-          html: inline(quoted.slice(1).join(" ")),
+          tone: callout[1].toLowerCase() as Tone,
+          title: callout[2].trim() || callout[1][0].toUpperCase() + callout[1].slice(1).toLowerCase(),
+          paragraphs: paragraphs(quoted.slice(1)),
         });
       } else {
-        blocks.push({ kind: "quote", html: inline(quoted.join(" ")) });
+        blocks.push({ kind: "quote", paragraphs: paragraphs(quoted) });
       }
       continue;
     }
 
-    const listMatch = line.match(/^(\s*)([-*]|\d+\.)\s+/);
-    if (listMatch) {
-      const ordered = /\d/.test(listMatch[2]);
-      const items: string[] = [];
-      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) {
-        items.push(inline(lines[i].replace(/^\s*([-*]|\d+\.)\s+/, "")));
-        i++;
-      }
-      blocks.push({ kind: "list", ordered, items });
+    if (LIST.test(line)) {
+      const { block, next } = parseList(lines, i);
+      blocks.push(block);
+      i = next;
       continue;
     }
 
-    // paragraph: consecutive plain lines
-    const para: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() &&
-      !/^(```|#{2,3}\s|>|\s*([-*]|\d+\.)\s|!\[|-{3,}\s*$)/.test(lines[i])
-    ) {
-      para.push(lines[i++].trim());
+    if (isTable(lines, i)) {
+      const head = tableCells(line);
+      const align = lines[i + 1].trim().replace(/^\||\|$/g, "").split("|").map((c): Align => {
+        const [left, right] = [c.trim().startsWith(":"), c.trim().endsWith(":")];
+        return left && right ? "center" : right ? "right" : left ? "left" : null;
+      });
+      const width = head.length;
+      const fit = <T,>(row: T[], empty: T) => Array.from({ length: width }, (_, n) => row[n] ?? empty);
+      const rows: Run[][][] = [];
+      i += 2;
+      while (i < lines.length && lines[i].trim() && lines[i].includes("|")) rows.push(fit(tableCells(lines[i++]), []));
+      blocks.push({ kind: "table", align: fit<Align>(align, null), head, rows });
+      continue;
     }
-    if (para.length) blocks.push({ kind: "p", html: inline(para.join(" ")) });
-    else i++; // unknown construct: skip the line rather than loop forever
+
+    // paragraph: this line, then every plain line after it
+    const para = [line.trim()];
+    i++;
+    while (i < lines.length && lines[i].trim() && !startsBlock(lines, i)) para.push(lines[i++].trim());
+    blocks.push({ kind: "p", text: parseInline(joinLines(para)) });
   }
   return blocks;
 }
 
 /** Headings for the "In this post" list. */
 export const headings = (blocks: Block[]) =>
-  blocks.flatMap((b) => (b.kind === "h2" ? [{ id: b.id, text: b.text }] : []));
+  blocks.flatMap((b) => (b.kind === "h2" ? [{ id: b.id, text: plainText(b.text) }] : []));
 
 // ---------------------------------------------------------------- code highlighting
 

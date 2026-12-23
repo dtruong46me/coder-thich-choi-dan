@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readingMinutes, slugify, TYPE_LABEL, VISIBILITY_LABEL } from "@ctcd/core/format";
@@ -7,14 +8,20 @@ import { POST_TYPES, VISIBILITIES, type AdminPost, type Lang, type PostType, typ
 import { useFeedback } from "@ctcd/ui/feedback";
 import { Icon, type IconName } from "@ctcd/ui/Icon";
 import { Menu } from "@ctcd/ui/Menu";
-import { ArticleContent } from "@ctcd/ui/ArticleContent";
 import { writeSource, readSource } from "@ctcd/core/post-source";
 import { api } from "@/admin/lib/client";
 import { markStale, refreshBeforeLeaving } from "@/admin/lib/freshness";
 import { imageMarkdown, readImage, type ImageFields } from "@ctcd/core/image-markdown";
 import { AdminLink } from "./AdminLink";
 import { ImageDialog, type ImageRequest } from "./ImageDialog";
+import { Field } from "./blocks/Field";
 import { StatusBadge } from "./StatusBadge";
+
+const ArticleContent = dynamic(() => import("@ctcd/ui/ArticleContent").then((m) => m.ArticleContent), { ssr: false });
+const BlockEditor = dynamic(() => import("./blocks/BlockEditor"), { ssr: false, loading: () => <div className="bk-page"><span className="spinner" /></div> });
+
+type Mode = "visual" | "write" | "split" | "preview";
+const MODES: [Mode, string][] = [["visual", "Editor"], ["write", "Markdown"], ["split", "Split"], ["preview", "Preview"]];
 
 type Draft = {
   title: string;
@@ -168,10 +175,12 @@ export function Editor({
     visibility: canEditBlog ? "public" : "private",
     bodyMd: writeSource({ title: "", subtitle: "", date: defaultDate, author: "Dinh Truong" }, "", true),
   });
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
   const [state, setState] = useState<SaveState>("saved");
   const [error, setError] = useState("");
   const [slugTouched, setSlugTouched] = useState(!!post && (!!post.publishedAt || post.slug !== slugify(post.title)));
-  const [mode, setMode] = useState<"write" | "split" | "preview">("split");
+  const [mode, setMode] = useState<Mode>("visual");
   const [tagDraft, setTagDraft] = useState("");
   const [publishing, setPublishing] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
@@ -369,6 +378,7 @@ export function Editor({
   function insertImage(fields: ImageFields) {
     if (!image) return;
     setImage(null);
+    if (image.apply) return image.apply(fields);
     if (image.target === "cover") {
       setDraft(d => ({ ...d, coverUrl: fields.url, coverAlt: fields.alt, coverCaption: fields.caption }));
       changed();
@@ -463,6 +473,16 @@ export function Editor({
   }
 
   const source = readSource(draft.bodyMd);
+  const setField = (field: "title" | "subtitle" | "date" | "author", value: string) => {
+    if (source) updateSource(writeSource({ ...source, [field]: value }, source.markdown, true));
+  };
+  const modeTabs = (
+    <div role="radiogroup" aria-label="Editor view" className="segmented">
+      {MODES.map(([m, label]) => (
+        <button key={m} type="button" role="radio" disabled={imageOpen} aria-checked={mode === m} onClick={() => setMode(m)}>{label}</button>
+      ))}
+    </div>
+  );
   const words = (source?.markdown ?? "").split(/\s+/).filter(Boolean).length;
   const canChangePrivacy = status !== "published" || canPublish;
 
@@ -565,9 +585,33 @@ export function Editor({
         {/* ------------------------------------------------ writing area */}
         <div className="stack" style={{ gap: 14 }}>
           <div className="editor-intro"><h1>{isNew ? "New post" : "Edit post"}</h1>
-            <p className="hint">Fill in the fields between the two --- lines, then write below. Use YYYY-MM-DD for date, or leave date and author blank to use site defaults.</p>
+            <p className="hint">{mode === "visual" ? "Type / for blocks, or select text to format it. Leave date and author blank to use site defaults." : "Fill in the fields between the two --- lines, then write below. Use YYYY-MM-DD for date, or leave date and author blank to use site defaults."}</p>
           </div>
-          <div className="md-editor">
+          <div className="md-editor" data-visual={mode === "visual" || undefined}>
+            {mode === "visual" ? (source ? (
+              <BlockEditor value={source.markdown} disabled={publishing || imageOpen} tabs={modeTabs}
+                onChange={(markdown) => {
+                  // Title fields may have changed since this render: always start from the latest draft.
+                  const latest = readSource(draftRef.current.bodyMd);
+                  if (latest) updateSource(writeSource(latest, markdown, true));
+                }}
+                onImage={(request, apply) => { if (!imageOpen && !publishing) setImage({ target: "body", start: 0, end: 0, ...request, apply }); }}
+                header={
+                  <div className="bk-header">
+                    <Field multiline className="title-input" value={source.title} placeholder="Title" aria-label="Title" onValue={(v) => setField("title", v)} />
+                    <Field multiline className="bk-subtitle" value={source.subtitle} placeholder="Subtitle or short summary" aria-label="Subtitle" onValue={(v) => setField("subtitle", v)} />
+                    <div className="bk-meta">
+                      <label>Date <input type="date" value={source.date} onChange={(e) => setField("date", e.target.value)} /></label>
+                      <label>Author <Field value={source.author} maxLength={120} placeholder={author} onValue={(v) => setField("author", v)} /></label>
+                    </div>
+                  </div>
+                } />
+            ) : (
+              <>
+                <div className="md-toolbar">{modeTabs}</div>
+                <p className="bk-page" role="status">The metadata between the two --- lines is not valid. Open Markdown to fix it.</p>
+              </>
+            )) : <>
             <div role="toolbar" aria-label="Formatting" className="md-toolbar">
               <div className="format-tools">
                 {TOOLS.map((t) => (
@@ -578,13 +622,7 @@ export function Editor({
               </div>
               <button type="button" title="Insert or edit image" aria-label="Image" aria-haspopup="dialog" onClick={() => chooseImage("body")}
                 disabled={mode === "preview" || imageOpen || publishing}><Icon name="image" size={16} /></button>
-              <div role="radiogroup" aria-label="Editor view" className="segmented">
-                {(["write", "split", "preview"] as const).map((m) => (
-                  <button key={m} type="button" role="radio" disabled={imageOpen} aria-checked={mode === m} onClick={() => setMode(m)}>
-                    {m[0].toUpperCase() + m.slice(1)}
-                  </button>
-                ))}
-              </div>
+              {modeTabs}
             </div>
             <div className="md-body" data-mode={mode}>
               {mode !== "preview" && (
@@ -626,11 +664,12 @@ export function Editor({
                 </div>
               )}
             </div>
+            </>}
             <div className="md-foot">
               <span>
                 {words} words · {readingMinutes(source?.markdown ?? "")} min read
               </span>
-              <span>Markdown · Ctrl/⌘ + S to save</span>
+              <span>{mode === "visual" ? "Type / for blocks" : "Markdown"} · Ctrl/⌘ + S to save</span>
             </div>
           </div>
         </div>
