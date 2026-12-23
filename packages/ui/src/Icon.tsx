@@ -278,6 +278,7 @@ const paths = {
   pie: <path d="M12 3a9 9 0 1 0 9 9h-9zM16 3.5A9 9 0 0 1 20.5 8H16z" />,
   bars: <path d="M4 5h12M4 12h17M4 19h7" />,
   sigma: <path d="M18 5H6l7 7-7 7h12" />,
+  filter: <path d="M4 6h16M7 12h10M10 18h4" />,
   undo: <path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
   redo: <path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />,
 } satisfies Record<string, ReactNode>;

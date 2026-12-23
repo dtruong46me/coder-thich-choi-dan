@@ -9,13 +9,13 @@ import { embedFrame } from "@ctcd/core/embed";
 import type { ImageFields } from "@ctcd/core/image-markdown";
 import { parseMarkdown } from "@ctcd/core/markdown";
 import { Icon } from "@ctcd/ui/Icon";
-import { Menu } from "@ctcd/ui/Menu";
 import { JapaneseFont } from "@/components/JapaneseFont";
-import { BlockIcon, BlockMenu, type Anchor, type MenuKeys } from "./BlockMenu";
+import { BlockIcon, BlockMenu, TOUCH, type MenuKeys } from "./BlockMenu";
 import { BLOCKS, type BlockItem } from "./catalog";
 import { alignColumn, insertBlock, markdownSlice, moveBlock } from "./commands";
 import { buildExtensions } from "./extensions";
 import { FormatTools } from "./FormatTools";
+import { Popover, type Anchor } from "./Popover";
 
 type ImageAsk = (request: { file?: File; link?: string; existing?: ImageFields }, apply: (image: ImageFields) => void) => void;
 type Current = { pos: number; top: number; empty: boolean };
@@ -51,6 +51,7 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
 }) {
   const [current, setCurrent] = useState<Current | null>(null);
   const [menu, setMenu] = useState<Open | null>(null);
+  const [actions, setActions] = useState<{ anchor: Anchor; pos: number } | null>(null);
   const keys = useRef<MenuKeys>(null);
   const area = useRef<HTMLDivElement>(null);
   const dismissed = useRef(-1);
@@ -117,6 +118,8 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
     onCreate: ({ editor: e }) => {
       inside.current = write(e);
       e.view.dispatch(e.state.tr); // lets TrailingNode add the empty last line
+      // Without a mouse nothing else shows the + and grip until the cursor moves.
+      requestAnimationFrame(() => { if (!e.isDestroyed) point(e, 0); });
     },
     onUpdate: ({ editor: e }) => {
       const markdown = write(e);
@@ -134,8 +137,7 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
       setMenu((old) => {
         if (old && old.query === undefined) return transaction.docChanged ? null : old;
         if (!slash || slash.from === dismissed.current || (!old && !transaction.docChanged)) return null;
-        const { left, top, bottom } = e.view.coordsAtPos(slash.from);
-        return { ...slash, anchor: { left, top, bottom } };
+        return { ...slash, anchor: () => e.view.coordsAtPos(Math.min(slash.from, e.state.doc.content.size)) };
       });
     },
   });
@@ -178,8 +180,7 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
     editor.view.dispatch(tr);
   };
   const openAt = (button: HTMLElement, pos: number) => {
-    const { left, top, bottom } = button.getBoundingClientRect();
-    setMenu({ anchor: { left, top, bottom }, from: pos, to: pos });
+    setMenu({ anchor: () => button.getBoundingClientRect(), from: pos, to: pos });
   };
   const hover = (y: number) => {
     let found = -1;
@@ -190,6 +191,7 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
     if (found >= 0) point(editor, found);
   };
   const block = current && editor.state.doc.nodeAt(current.pos);
+  const target = actions && editor.state.doc.nodeAt(actions.pos);
 
   return (
     <>
@@ -214,42 +216,21 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
           {current && block && (
             <div className="bk-gutter" style={{ top: current.top }}>
               <button type="button" aria-label="Insert block below" title="Insert a block" onMouseDown={(e) => e.preventDefault()} onClick={(e) => openAt(e.currentTarget, current.pos)}><Icon name="plus" size={16} /></button>
-              <Menu trigger={(props) => (
-                <button type="button" draggable aria-label="Move or change block" title="Drag to move, click for options" {...props}
-                  onDragStart={(e) => {
-                    const { view } = editor;
-                    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, current.pos)));
-                    const selection = view.state.selection as NodeSelection;
-                    const slice = selection.content();
-                    e.dataTransfer.clearData();
-                    e.dataTransfer.setData("text/html", view.serializeForClipboard(slice).dom.innerHTML);
-                    e.dataTransfer.effectAllowed = "move";
-                    const dom = view.nodeDOM(current.pos);
-                    if (dom instanceof HTMLElement) e.dataTransfer.setDragImage(dom, 0, 0);
-                    view.dragging = { slice, move: true, node: selection } as typeof view.dragging;
-                  }}
-                  onDragEnd={() => { editor.view.dragging = null; }}><Icon name="grip" size={16} /></button>
-              )}>
-                {(close) => (
-                  <div className="bk-actions">
-                    {["paragraph", "heading", "bulletList", "orderedList", "taskList", "blockquote", "callout"].includes(block.type.name) && <>
-                      <p className="bk-menu__section">Turn into</p>
-                      {TURN.map((item) => (
-                        <button key={item.id} type="button" className="menu-item" onClick={() => {
-                          close();
-                          const chain = editor.chain().focus().setTextSelection({ from: current.pos + 1, to: current.pos + block.nodeSize - 1 }).clearNodes();
-                          item.turn!(chain).run();
-                        }}><BlockIcon icon={item.icon} /> {item.label}</button>
-                      ))}
-                      <hr />
-                    </>}
-                    <button type="button" className="menu-item" onClick={() => { close(); editor.view.dispatch(editor.state.tr.insert(current.pos + block.nodeSize, block)); }}><Icon name="copy" /> Duplicate</button>
-                    <button type="button" className="menu-item" onClick={() => { close(); moveBlock(editor, current.pos, -1); }}><Icon name="chevronUp" /> Move up</button>
-                    <button type="button" className="menu-item" onClick={() => { close(); moveBlock(editor, current.pos, 1); }}><Icon name="chevronDown" /> Move down</button>
-                    <button type="button" className="menu-item menu-item--danger" onClick={() => { close(); editor.chain().focus().deleteRange({ from: current.pos, to: current.pos + block.nodeSize }).run(); }}><Icon name="trash" /> Delete</button>
-                  </div>
-                )}
-              </Menu>
+              <button type="button" draggable aria-label="Move or change block" title="Drag to move, click for options" aria-haspopup="menu" aria-expanded={!!actions}
+                onClick={(e) => { const button = e.currentTarget; setActions({ anchor: () => button.getBoundingClientRect(), pos: current.pos }); }}
+                onDragStart={(e) => {
+                  const { view } = editor;
+                  view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, current.pos)));
+                  const selection = view.state.selection as NodeSelection;
+                  const slice = selection.content();
+                  e.dataTransfer.clearData();
+                  e.dataTransfer.setData("text/html", view.serializeForClipboard(slice).dom.innerHTML);
+                  e.dataTransfer.effectAllowed = "move";
+                  const dom = view.nodeDOM(current.pos);
+                  if (dom instanceof HTMLElement) e.dataTransfer.setDragImage(dom, 0, 0);
+                  view.dragging = { slice, move: true, node: selection } as typeof view.dragging;
+                }}
+                onDragEnd={() => { editor.view.dragging = null; }}><Icon name="grip" size={16} /></button>
             </div>
           )}
           {current?.empty && (
@@ -262,7 +243,7 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
           <EditorContent editor={editor} />
         </div>
       </div>
-      <BubbleMenu editor={editor} className="bk-bubble" options={{ placement: "top", offset: 8 }} shouldShow={({ editor: e, state }) => {
+      <BubbleMenu editor={editor} className="bk-bubble" options={TOUCH ? { placement: "bottom", offset: 26 } : { placement: "top", offset: 8 }} shouldShow={({ editor: e, state }) => {
         const { selection } = state;
         if (!e.isEditable) return false;
         if (selection instanceof NodeSelection) return selection.node.type.name === "ruby";
@@ -270,6 +251,25 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
       }}>
         <FormatTools editor={editor} />
       </BubbleMenu>
+      {actions && target && !disabled && (
+        <Popover className="bk-actions" role="menu" anchor={actions.anchor} onClose={() => setActions(null)}>
+          {["paragraph", "heading", "bulletList", "orderedList", "taskList", "blockquote", "callout"].includes(target.type.name) && <>
+            <p className="bk-menu__section">Turn into</p>
+            {TURN.map((item) => (
+              <button key={item.id} type="button" className="menu-item" onClick={() => {
+                setActions(null);
+                const chain = editor.chain().focus().setTextSelection({ from: actions.pos + 1, to: actions.pos + target.nodeSize - 1 }).clearNodes();
+                item.turn!(chain).run();
+              }}><BlockIcon icon={item.icon} /> {item.label}</button>
+            ))}
+            <hr />
+          </>}
+          <button type="button" className="menu-item" onClick={() => { setActions(null); editor.view.dispatch(editor.state.tr.insert(actions.pos + target.nodeSize, target)); }}><Icon name="copy" /> Duplicate</button>
+          <button type="button" className="menu-item" onClick={() => { setActions(null); moveBlock(editor, actions.pos, -1); }}><Icon name="chevronUp" /> Move up</button>
+          <button type="button" className="menu-item" onClick={() => { setActions(null); moveBlock(editor, actions.pos, 1); }}><Icon name="chevronDown" /> Move down</button>
+          <button type="button" className="menu-item menu-item--danger" onClick={() => { setActions(null); editor.chain().focus().deleteRange({ from: actions.pos, to: actions.pos + target.nodeSize }).run(); }}><Icon name="trash" /> Delete</button>
+        </Popover>
+      )}
       {menu && !disabled && <BlockMenu ref={menu.query === undefined ? undefined : keys} anchor={menu.anchor} query={menu.query} onPick={pick} onClose={closeMenu} />}
     </>
   );
