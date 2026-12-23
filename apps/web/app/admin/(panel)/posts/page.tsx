@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { canCreate, hasPermission } from "@ctcd/core/auth/roles";
 import { env } from "@ctcd/core/env";
 import { listAdminPosts, listAdminCollections } from "@ctcd/core/queries/admin";
 import { Icon } from "@ctcd/ui/Icon";
+import { AdminLink } from "@/admin/components/AdminLink";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { PostsTable } from "@/admin/components/PostsTable";
 import { requireAdmin } from "@/admin/lib/session";
@@ -22,9 +22,9 @@ export default async function PostsPage() {
         title="Posts"
         description="Drafts and posts you can edit."
         actions={
-          canCreate(admin) && <Link href="/admin/posts/new" className="btn btn--primary">
+          canCreate(admin) && <AdminLink href="/admin/posts/new" className="btn btn--primary">
             <Icon name="plus" /> New post
-          </Link>
+          </AdminLink>
         }
       />
       <PostsTable

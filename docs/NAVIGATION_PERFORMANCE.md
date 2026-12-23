@@ -1,4 +1,30 @@
-﻿# Khách đọc blog trên trang công khai
+﻿# Chuyển trang admin và public, ngày 23/12/2026
+
+Click tới khi nội dung thật hiện ra, trung vị (ms). Chromium, bản production build, 60 bài mẫu, cache trình duyệt ấm, dừng 600 ms trước mỗi click. Mạng và DB là độ trễ mô phỏng, chưa đo trên deployment.
+
+| Trường hợp | Trước (3f57ded) | Sau |
+|---|---:|---:|
+| Admin, mạng 120 ms, DB 4 ms | 180 | 40 |
+| Admin, mạng 0 ms, DB 85 ms (local nối Neon) | 305 | 39 |
+| — trong đó mở Settings / mở bài để sửa, mạng 120 ms | 168 / 183 | 157 / 174 |
+| Public, có rê chuột 150 ms trước khi bấm | 140 | 13 |
+| Public, bấm ngay không rê chuột | 144 | 145 |
+
+SQL mỗi vòng 8 bước trong admin: 89 → 53.
+
+## Điều gì thay đổi
+
+- AdminLink tải trước Dashboard, Posts, Collections, Comments. Editor và Settings chép dữ liệu vào form nên luôn tải mới, chỉ có thanh tiến trình sau 200 ms.
+- admin/lib/freshness.ts bỏ bản tải trước sau khi Editor lưu. Bản cũ hơn 30 giây được làm mới ngầm khi mở trang. Thao tác ghi mới không gọi router.refresh() thì phải gọi markStale().
+- Phiên và quyền đọc trong một truy vấn (getSessionRole) thay vì hai truy vấn nối tiếp. Danh sách bài admin không lấy body_md từ DB nữa.
+- IntentLink (trước là ArticleLink) dùng thêm cho menu, bài cũ hơn và collection.
+- Không dùng loading.tsx: React giữ khung chờ khoảng 300 ms, lâu hơn thời gian tải thật.
+
+Đo lại: npm run build rồi node scripts/bench-pages.mjs --net=120 --db=4. Thêm --cold để đo khi chưa có cache trình duyệt. Script cần Playwright và chỉ dùng dữ liệu mẫu trong RAM.
+
+---
+
+# Khách đọc blog trên trang công khai
 
 ## Kiểm tra chuyển trang với Neon ngày 22/12/2026
 

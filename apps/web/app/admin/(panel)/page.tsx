@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { env } from "@ctcd/core/env";
 import { timeAgo } from "@ctcd/core/format";
 import { commentCounts, getStats, listAdminComments, listAdminPosts } from "@ctcd/core/queries/admin";
 import { Icon, type IconName } from "@ctcd/ui/Icon";
+import { AdminLink } from "@/admin/components/AdminLink";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { StatusBadge } from "@/admin/components/StatusBadge";
 import { requireAdmin } from "@/admin/lib/session";
@@ -33,9 +33,9 @@ export default async function Dashboard() {
             <a href={env.webUrl} className="btn btn--sm" target="_blank" rel="noopener">
               <Icon name="external" size={14} /> View site
             </a>
-            <Link href="/admin/posts/new" className="btn btn--sm btn--primary">
+            <AdminLink href="/admin/posts/new" className="btn btn--sm btn--primary">
               <Icon name="plus" size={14} /> New post
-            </Link>
+            </AdminLink>
           </>
         }
       />
@@ -43,7 +43,7 @@ export default async function Dashboard() {
       {(counts.pending > 0 || edited.length > 0) && (
         <div className="alerts">
           {counts.pending > 0 && (
-            <Link href="/admin/comments" className="alert">
+            <AdminLink href="/admin/comments" className="alert">
               <Icon name="comment" size={18} />
               <span className="grow">
                 {counts.pending} {counts.pending === 1 ? "comment is" : "comments are"} waiting for review
@@ -51,10 +51,10 @@ export default async function Dashboard() {
               <span className="accent" style={{ fontWeight: 600 }}>
                 Review
               </span>
-            </Link>
+            </AdminLink>
           )}
           {edited.length > 0 && (
-            <Link href={`/admin/posts/${edited[0].id}`} className="alert">
+            <AdminLink href={`/admin/posts/${edited[0].id}`} className="alert">
               <Icon name="history" size={18} />
               <span className="grow">
                 {edited.length} published {edited.length === 1 ? "post has" : "posts have"} edits that are not live yet
@@ -62,14 +62,14 @@ export default async function Dashboard() {
               <span className="accent" style={{ fontWeight: 600 }}>
                 Open
               </span>
-            </Link>
+            </AdminLink>
           )}
         </div>
       )}
 
       <div className="stats">
         {cards.map((c) => (
-          <Link key={c.label} href={c.href} className="card lift stat">
+          <AdminLink key={c.label} href={c.href} className="card lift stat">
             <span className="stat__label">
               <span className="stat__icon">
                 <Icon name={c.icon} size={15} />
@@ -78,7 +78,7 @@ export default async function Dashboard() {
             </span>
             <span className="stat__value">{c.value}</span>
             <span className="stat__note">{c.note}</span>
-          </Link>
+          </AdminLink>
         ))}
       </div>
 
@@ -86,19 +86,19 @@ export default async function Dashboard() {
         <section className="card panel">
           <div className="panel__head">
             <h2>Recently edited</h2>
-            <Link href="/admin/posts" className="link small">
+            <AdminLink href="/admin/posts" className="link small">
               All posts <Icon name="arrowRight" size={14} />
-            </Link>
+            </AdminLink>
           </div>
           <ul className="list">
             {posts.slice(0, 6).map((p) => (
               <li key={p.id}>
-                <Link href={`/admin/posts/${p.id}`} className="post-title grow">
+                <AdminLink href={`/admin/posts/${p.id}`} className="post-title grow">
                   <b>{p.title || "Untitled"}</b>
                   <small>
                     /{p.slug} · edited {timeAgo(p.updatedAt)}
                   </small>
-                </Link>
+                </AdminLink>
                 {p.hasUnpublishedChanges && (
                   <span className="badge badge--warn badge--plain" title="Edits not published yet">
                     <Icon name="history" size={12} />
@@ -114,9 +114,9 @@ export default async function Dashboard() {
         <section className="card panel">
           <div className="panel__head">
             <h2>Waiting for review</h2>
-            <Link href="/admin/comments" className="link small">
+            <AdminLink href="/admin/comments" className="link small">
               Moderate <Icon name="arrowRight" size={14} />
-            </Link>
+            </AdminLink>
           </div>
           <ul className="list">
             {pending.slice(0, 4).map((c) => (

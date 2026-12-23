@@ -1414,3 +1414,19 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   .image-picker .field { min-width: 0; }
   .image-picker .input { font-size: 16px; }
 }
+
+/* Shown while the next page loads. The delay keeps fast navigations free of flicker. */
+.nav-pending {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 2px;
+  z-index: 100;
+  background: var(--ac);
+  transform-origin: left;
+  pointer-events: none;
+  animation: nav-pending 4s 0.2s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+}
+@keyframes nav-pending {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(0.9); }
+}

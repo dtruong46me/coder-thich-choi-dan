@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { canCreate, canManageAllContent, hasPermission } from "@ctcd/core/auth/roles";
@@ -9,11 +10,14 @@ import { requireAdmin } from "@/admin/lib/session";
 
 type Params = Promise<{ id: string }>;
 
+/** Shared by the page and its title. */
+const loadPost = cache(async (id: number) => getAdminPost(id, await requireAdmin("posts")));
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params;
-  const admin = await requireAdmin("posts");
+  await requireAdmin("posts");
   if (id === "new") return { title: "New post" };
-  const post = Number.isInteger(Number(id)) && Number(id) > 0 ? await getAdminPost(Number(id), admin) : null;
+  const post = Number.isInteger(Number(id)) && Number(id) > 0 ? await loadPost(Number(id)) : null;
   return { title: post ? `Edit: ${post.title || "Untitled"}` : "Post not found" };
 }
 
@@ -29,7 +33,7 @@ export default async function EditPostPage({ params }: { params: Params }) {
   if (!isNew && !(Number.isInteger(postId) && postId > 0)) notFound();
 
   const [post, collections, tags, settings] = await Promise.all([
-    isNew ? null : getAdminPost(postId, admin),
+    isNew ? null : loadPost(postId),
     listAdminCollections(),
     canManageAllContent(admin) ? listAdminTags().then((rows) => rows.map((row) => row.slug)) : listTags().then((rows) => rows.map((row) => row.tag)),
     getSettings(),

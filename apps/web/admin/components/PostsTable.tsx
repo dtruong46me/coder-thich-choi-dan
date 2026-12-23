@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { fold, formatDateTime, TYPE_LABEL, VISIBILITY_LABEL } from "@ctcd/core/format";
@@ -9,6 +8,7 @@ import { useFeedback } from "@ctcd/ui/feedback";
 import { Icon } from "@ctcd/ui/Icon";
 import { Menu } from "@ctcd/ui/Menu";
 import { api } from "@/admin/lib/client";
+import { AdminLink } from "./AdminLink";
 import { StatusBadge, VisibilityLabel } from "./StatusBadge";
 
 type Tab = "all" | PostStatus;
@@ -124,7 +124,7 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
             {rows.map((p) => (
               <tr key={p.id} style={{ opacity: busy === p.id ? 0.5 : 1 }}>
                 <td>
-                  <Link href={`/admin/posts/${p.id}`} className="post-title">
+                  <AdminLink href={`/admin/posts/${p.id}`} className="post-title">
                     <b>{p.title || "Untitled"}</b>
                     <small>/{p.slug}</small>
                     {p.hasUnpublishedChanges && (
@@ -132,7 +132,7 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
                         <Icon name="history" size={13} /> Edits not published yet
                       </span>
                     )}
-                  </Link>
+                  </AdminLink>
                 </td>
                 <td>
                   {p.collectionName ?? <span className="muted">—</span>}
@@ -190,9 +190,9 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
                   >
                     {(close) => (
                       <>
-                        <Link href={`/admin/posts/${p.id}`} className="menu-item" onClick={close}>
+                        <AdminLink href={`/admin/posts/${p.id}`} className="menu-item" onClick={close}>
                           <Icon name="pencil" /> Edit
-                        </Link>
+                        </AdminLink>
                         <a href={`${webUrl}/blog/${p.slug}`} target="_blank" rel="noopener" className="menu-item" onClick={close}>
                           <Icon name="eye" /> {p.status === "published" ? "View on site" : "Preview"}
                         </a>
@@ -246,9 +246,9 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
             <b>No posts here</b>
             <span>{posts.length ? "Try another tab or filter." : "Write your first post."}</span>
             {!posts.length && (canWriteBlog || canEditDiary) && (
-              <Link href="/admin/posts/new" className="btn btn--primary btn--sm" style={{ marginTop: 8 }}>
+              <AdminLink href="/admin/posts/new" className="btn btn--primary btn--sm" style={{ marginTop: 8 }}>
                 <Icon name="plus" size={14} /> New post
-              </Link>
+              </AdminLink>
             )}
           </div>
         )}

@@ -4,8 +4,10 @@ import { one, query } from "../db";
 import { commentPostWhere, postScope, postScopeWhere } from "../auth/posts";
 import type { AdminCollection, AdminComment, AdminPost, AdminTag, AdminUser, CommentStatus } from "../types";
 
-const ADMIN_POST_SELECT = `
-  SELECT p.*, c.name AS collection_name,
+const adminPostSelect = (body: string) => `
+  SELECT p.id, p.slug, p.title, p.excerpt, ${body} AS body_md, p.cover_url, p.cover_alt, p.cover_caption,
+    p.type, p.lang, p.status, p.visibility, p.meta_public, p.collection_id,
+    p.published_at, p.created_at, p.updated_at, c.name AS collection_name,
     coalesce((SELECT array_agg(t.slug ORDER BY t.slug) FROM post_tags pt JOIN tags t ON t.id = pt.tag_id
               WHERE pt.post_id = p.id), '{}') AS tags,
     (SELECT count(*) FROM comments cm WHERE cm.post_id = p.id) AS comment_count,
@@ -67,18 +69,18 @@ const toAdminPost = (r: Row): AdminPost => ({
   likes: r.like_count,
 });
 
-/** All posts, most recently edited first. Bodies are left out to keep the list light. */
+/** All posts, most recently edited first. Bodies stay in the database to keep the list light. */
 export async function listAdminPosts(user: AdminUser): Promise<AdminPost[]> {
   const rows = await query<Row>(
-    `${ADMIN_POST_SELECT} WHERE ${postScopeWhere(1)} ORDER BY p.updated_at DESC`,
+    `${adminPostSelect("''")} WHERE ${postScopeWhere(1)} ORDER BY p.updated_at DESC`,
     [...postScope(user, "edit")],
   );
-  return rows.map((r) => ({ ...toAdminPost(r), bodyMd: "" }));
+  return rows.map(toAdminPost);
 }
 
 export async function getAdminPost(id: number, user: AdminUser): Promise<AdminPost | null> {
   const r = await one<Row>(
-    `${ADMIN_POST_SELECT} WHERE p.id = $1 AND ${postScopeWhere(2)}`,
+    `${adminPostSelect("p.body_md")} WHERE p.id = $1 AND ${postScopeWhere(2)}`,
     [id, ...postScope(user, "edit")],
   );
   return r ? toAdminPost(r) : null;
