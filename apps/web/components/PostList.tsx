@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArticleLink } from "./ArticleLink";
+import { IntentLink } from "./IntentLink";
 import { formatDate } from "@ctcd/core/format";
 import type { PublicPost } from "@ctcd/core/types";
 
@@ -37,7 +37,7 @@ export function PostMeta({ post, lang = true }: { post: PublicPost; lang?: boole
 
 export function PostRow({ post }: { post: PublicPost }) {
   return (
-    <ArticleLink href={`/blog/${post.slug}`} className="post-row">
+    <IntentLink href={`/blog/${post.slug}`} className="post-row">
       <div className="post-row__body">
         <h3>{post.title}</h3>
         {post.excerpt && <p>{post.excerpt}</p>}
@@ -55,13 +55,13 @@ export function PostRow({ post }: { post: PublicPost }) {
           <img src={post.cover.url} alt="" loading="lazy" />
         </div>
       )}
-    </ArticleLink>
+    </IntentLink>
   );
 }
 
 export function FeaturedPost({ post }: { post: PublicPost }) {
   return (
-    <ArticleLink href={`/blog/${post.slug}`} className="card lift featured">
+    <IntentLink href={`/blog/${post.slug}`} className="card lift featured">
       {post.cover && <div className="featured__img"><img src={post.cover.url} alt="" /></div>}
       <div className="featured__body">
         <span className="pill-new">Latest</span>
@@ -71,6 +71,6 @@ export function FeaturedPost({ post }: { post: PublicPost }) {
           <PostMeta post={post} lang={false} />
         </div>
       </div>
-    </ArticleLink>
+    </IntentLink>
   );
 }

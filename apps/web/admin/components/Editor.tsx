@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readingMinutes, slugify, TYPE_LABEL, VISIBILITY_LABEL } from "@ctcd/core/format";
@@ -11,7 +10,9 @@ import { Menu } from "@ctcd/ui/Menu";
 import { ArticleContent } from "@ctcd/ui/ArticleContent";
 import { writeSource, readSource } from "@ctcd/core/post-source";
 import { api } from "@/admin/lib/client";
+import { markStale, refreshBeforeLeaving } from "@/admin/lib/freshness";
 import { imageMarkdown, readImage, type ImageFields } from "@ctcd/core/image-markdown";
+import { AdminLink } from "./AdminLink";
 import { ImageDialog, type ImageRequest } from "./ImageDialog";
 import { StatusBadge } from "./StatusBadge";
 
@@ -217,6 +218,7 @@ export function Editor({
         const res = await api<{ id?: number; updatedAt: string; title: string; slug: string }>(
           id ? `/posts/${id}` : "/posts", id ? "PATCH" : "POST", body);
         record.current = { id: id ?? res.id, updatedAt: res.updatedAt };
+        markStale();
         if (!id && res.id) {
           setPostId(res.id);
           // Preserve focus, selection and edits made during the first save.
@@ -314,7 +316,9 @@ export function Editor({
       if (imageOpen || publishing) return;
       const version = revision.current;
       void save().then(ok => {
-        if (ok && version === revision.current) router.push(link.pathname + link.search);
+        if (!ok || version !== revision.current) return;
+        refreshBeforeLeaving(router);
+        router.push(link.pathname + link.search);
       });
     };
     document.addEventListener("click", onNavigate, true);
@@ -406,6 +410,8 @@ export function Editor({
       await api(`/posts/${postId}`, "DELETE");
       setState("saved");
       toast("Post deleted");
+      markStale();
+      refreshBeforeLeaving(router);
       router.push("/admin/posts");
     } catch (e) {
       toast((e as Error).message, "bad");
@@ -464,9 +470,9 @@ export function Editor({
     <>
       <div className="editor-head">
         <div className="row" style={{ minWidth: 0 }}>
-          <Link href="/admin/posts" className="icon-btn icon-btn--ghost" aria-label="Back to posts">
+          <AdminLink href="/admin/posts" className="icon-btn icon-btn--ghost" aria-label="Back to posts">
             <Icon name="arrowLeft" />
-          </Link>
+          </AdminLink>
           <h1 className="mobile-editor-title sr-only">{isNew ? "New post" : "Edit post"}</h1>
           <StatusBadge status={status} />
           <div className="editor-save" aria-live="polite"><SaveIndicator state={state} isNew={isNew} error={error} /></div>
@@ -532,6 +538,7 @@ export function Editor({
                             try {
                               const { id } = await api<{ id: number }>(`/posts/${postId}/duplicate`, "POST");
                               toast("Duplicated as a private draft");
+                              markStale();
                               router.push(`/admin/posts/${id}`);
                             } catch (e) {
                               toast((e as Error).message, "bad");

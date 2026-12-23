@@ -26,9 +26,20 @@ function withOwner<T>(actor: string, work: (owner: string, db: Queryable) => Pro
   });
 }
 
+type RoleRow = { owner_email: string | null; id: string | null; name: string | null; permissions: TeamRole["permissions"] | null };
+
+function resolveRole(address: string, access: RoleRow | undefined): TeamRole | null {
+  if (access?.owner_email === address) {
+    return { id: "owner", name: "Owner", permissions: PERMISSIONS.map(({ id }) => id) };
+  }
+  return access?.id && access.name && access.permissions
+    ? { id: access.id, name: access.name, permissions: access.permissions }
+    : null;
+}
+
 export async function getTeamRole(address: string): Promise<TeamRole | null> {
   const normalized = address.trim().toLowerCase();
-  const access = await one<{ owner_email: string | null; id: string | null; name: string | null; permissions: TeamRole["permissions"] | null }>(
+  const access = await one<RoleRow>(
     `SELECT COALESCE(o.email, NULLIF($2, '')) AS owner_email, r.id, r.name, r.permissions
      FROM team_owner o
      LEFT JOIN team_members m ON m.email = $1
@@ -36,12 +47,23 @@ export async function getTeamRole(address: string): Promise<TeamRole | null> {
      WHERE o.singleton`,
     [normalized, env.ownerEmail],
   );
-  if (access?.owner_email === normalized) {
-    return { id: "owner", name: "Owner", permissions: PERMISSIONS.map(({ id }) => id) };
-  }
-  return access?.id && access.name && access.permissions
-    ? { id: access.id, name: access.name, permissions: access.permissions }
-    : null;
+  return resolveRole(normalized, access);
+}
+
+/** An unexpired session and its member's current role, in one round trip. */
+export async function getSessionRole(sessionId: string) {
+  const row = await one<RoleRow & { email: string; user_name: string; picture: string }>(
+    `SELECT s.email, s.name AS user_name, s.picture,
+            COALESCE(o.email, NULLIF($2, '')) AS owner_email, r.id, r.name, r.permissions
+     FROM sessions s
+     JOIN team_owner o ON o.singleton
+     LEFT JOIN team_members m ON m.email = lower(btrim(s.email))
+     LEFT JOIN team_roles r ON r.id = m.role
+     WHERE s.id = $1 AND s.expires_at > now()`,
+    [sessionId, env.ownerEmail],
+  );
+  const role = row && resolveRole(row.email.trim().toLowerCase(), row);
+  return role ? { user: { email: row.email, name: row.user_name, picture: row.picture }, role } : null;
 }
 
 export const listTeamRoles = () => query<TeamRole>("SELECT id, name, permissions FROM team_roles ORDER BY name");

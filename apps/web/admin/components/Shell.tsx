@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { canAccess, canCreate, type Access } from "@ctcd/core/auth/roles";
 import type { AdminUser } from "@ctcd/core/types";
 import { Brand } from "@ctcd/ui/Brand";
 import { Icon, type IconName } from "@ctcd/ui/Icon";
 import { ThemeToggle } from "@ctcd/ui/Theme";
+import { refreshOnArrival } from "@/admin/lib/freshness";
+import { AdminLink } from "./AdminLink";
 
 type Props = {
   admin: AdminUser;
@@ -18,6 +19,7 @@ type Props = {
 
 export function Shell({ admin, webUrl, counts, children }: Props) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
@@ -35,6 +37,7 @@ export function Shell({ admin, webUrl, counts, children }: Props) {
   }
 
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => refreshOnArrival(router, pathname), [router, pathname]);
 
   const items: { href: string; label: string; icon: IconName; access: Access; count?: number; badge?: number }[] = [
     { href: "/admin", label: "Dashboard", icon: "dashboard", access: "dashboard" },
@@ -71,13 +74,13 @@ export function Shell({ admin, webUrl, counts, children }: Props) {
             </svg>
           </button>
         </div>
-        {canCreate(admin) && <Link href="/admin/posts/new" className="btn btn--primary btn--block" title="New post" aria-label="New post">
+        {canCreate(admin) && <AdminLink href="/admin/posts/new" className="btn btn--primary btn--block" title="New post" aria-label="New post">
           <Icon name="plus" /> <span>New post</span>
-        </Link>}
+        </AdminLink>}
         <span className="sidebar__label">Manage</span>
         <nav className="side-nav">
           {items.filter((i) => canAccess(admin, i.access)).map((i) => (
-            <Link key={i.href} title={i.label} aria-label={i.badge ? `${i.label}, ${i.badge} waiting` : i.label} href={i.href} aria-current={active(i.href) ? "page" : undefined}>
+            <AdminLink key={i.href} title={i.label} aria-label={i.badge ? `${i.label}, ${i.badge} waiting` : i.label} href={i.href} aria-current={active(i.href) ? "page" : undefined}>
               <Icon name={i.icon} size={17} />
               <span>{i.label}</span>
               {i.count !== undefined && <span className="side-nav__count">{i.count}</span>}
@@ -86,7 +89,7 @@ export function Shell({ admin, webUrl, counts, children }: Props) {
                   {i.badge}
                 </span>
               )}
-            </Link>
+            </AdminLink>
           ))}
         </nav>
 

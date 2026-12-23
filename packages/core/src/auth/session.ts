@@ -2,10 +2,10 @@
 // table. Both apps read the same cookie, so the public site knows when the owner is
 // signed in (to show "Edit" links and draft previews).
 import { createHash, randomBytes } from "node:crypto";
-import { one, query } from "../db";
+import { query } from "../db";
 import { env } from "../env";
 import type { AdminUser } from "../types";
-import { getTeamRole } from "./team";
+import { getSessionRole } from "./team";
 
 export const SESSION_COOKIE = "ctcd_session";
 const DAYS = 30;
@@ -32,13 +32,10 @@ export async function createSession(user: Identity): Promise<{ token: string; ex
 /** The signed-in member and their current role. */
 export async function getSessionUser(token: string | undefined): Promise<AdminUser | null> {
   if (!token || token.length > 100) return null;
-  const row = await one<Identity>(
-    "SELECT email, name, picture FROM sessions WHERE id = $1 AND expires_at > now()",
-    [hash(token)],
-  );
-  if (!row) return null;
-  const role = await getTeamRole(row.email);
-  return role ? { ...row, role: role.id, roleName: role.name, permissions: role.permissions } : null;
+  const session = await getSessionRole(hash(token));
+  if (!session) return null;
+  const { user, role } = session;
+  return { ...user, role: role.id, roleName: role.name, permissions: role.permissions };
 }
 
 export async function deleteSession(token: string | undefined) {

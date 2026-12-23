@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Brand } from "@ctcd/ui/Brand";
 import { Icon } from "@ctcd/ui/Icon";
 import { ThemeToggle } from "@ctcd/ui/Theme";
 import { CommandPalette } from "./CommandPalette";
+import { IntentLink } from "./IntentLink";
 import { LangMenu } from "./LangMenu";
 import { SearchDialog } from "./SearchDialog";
 
@@ -51,14 +51,14 @@ export function SiteHeader({ siteName, signInHref }: { siteName: string; signInH
   }, []);
 
   const nav = LINKS.map((l) => (
-    <Link
+    <IntentLink
       key={l.href}
       href={l.href}
       prefetch={pathname === "/" && (l.href === "/blog" || l.href === "/diary") ? true : null}
       aria-current={isActive(pathname, l.href) ? "page" : undefined}
     >
       {l.label}
-    </Link>
+    </IntentLink>
   ));
 
   return (

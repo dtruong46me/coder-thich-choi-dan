@@ -11,6 +11,7 @@ import { Icon } from "@ctcd/ui/Icon";
 import { ArticleContent } from "@ctcd/ui/ArticleContent";
 import { readSource } from "@ctcd/core/post-source";
 import { collectionHref } from "@/components/CollectionIcon";
+import { IntentLink } from "@/components/IntentLink";
 import { CopyLinkButton } from "@/components/PostActions";
 import { Tag } from "@/components/PostList";
 import { ReadingProgress, Toc } from "@/components/Reading";
@@ -140,13 +141,13 @@ async function OlderPost({ publishedAt, cached }: {
   const older = cached === undefined ? await getOlderPost(publishedAt) : cached;
   return older ? (
     <nav aria-label="More posts" className="more-posts">
-      <Link href={`/blog/${older.slug}`} className="card lift">
+      <IntentLink href={`/blog/${older.slug}`} className="card lift">
         <small>
           <Icon name="chevronLeft" size={14} />
           Older post
         </small>
         <b>{older.title}</b>
-      </Link>
+      </IntentLink>
     </nav>
   ) : null;
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { formatShortDate } from "@ctcd/core/format";
 import { Icon } from "@ctcd/ui/Icon";
 import { CollectionIcon, collectionHref } from "@/components/CollectionIcon";
+import { IntentLink } from "@/components/IntentLink";
 import { getCollections } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Collections" };
@@ -22,7 +22,7 @@ export default async function CollectionsPage() {
       )}
       <div className="coll-grid">
         {collections.map((c) => (
-          <Link key={c.slug} href={collectionHref(c)} className="card lift coll-card">
+          <IntentLink key={c.slug} href={collectionHref(c)} className="card lift coll-card">
             <CollectionIcon icon={c.icon} large />
             <h2>{c.name}</h2>
             <p>{c.description}</p>
@@ -44,7 +44,7 @@ export default async function CollectionsPage() {
                 <Icon name="arrowRight" size={15} />
               </span>
             </div>
-          </Link>
+          </IntentLink>
         ))}
       </div>
     </main>

@@ -3,6 +3,7 @@ import { dayMonth } from "@ctcd/core/format";
 import { Icon } from "@ctcd/ui/Icon";
 import { CollectionIcon, collectionHref } from "@/components/CollectionIcon";
 import { FeaturedPost, PostRow, Tag } from "@/components/PostList";
+import { IntentLink } from "@/components/IntentLink";
 import { Terminal } from "@/components/Terminal";
 import { getCollections, getDiary, getPosts, getSettings, getTags } from "@/lib/data";
 
@@ -101,12 +102,12 @@ export default async function HomePage() {
               <h3 className="section-label">Collections</h3>
               <div className="stack" style={{ gap: 8 }}>
                 {collections.map((c) => (
-                  <Link key={c.slug} href={collectionHref(c)} className="card lift coll-mini">
+                  <IntentLink key={c.slug} href={collectionHref(c)} className="card lift coll-mini">
                     <CollectionIcon icon={c.icon} />
                     <b>{c.name}</b>
                     {c.visibility === "private" && <Icon name="lock" size={12} label="Private" />}
                     <Icon name="chevronRight" />
-                  </Link>
+                  </IntentLink>
                 ))}
               </div>
             </div>
