@@ -96,9 +96,9 @@
 }
 
 :root {
-  --sans: var(--font-sans), "Be Vietnam Pro", var(--font-sans-jp, "Noto Sans JP"), system-ui, sans-serif;
+  --sans: var(--font-sans), "Be Vietnam Pro", var(--font-serif-jp, "Noto Serif JP"), system-ui, sans-serif;
   --serif: var(--font-serif), Newsreader, var(--font-serif-jp, "Noto Serif JP"), Georgia, serif;
-  --mono: var(--font-mono), "JetBrains Mono", var(--font-sans-jp, "Noto Sans JP"), ui-monospace, monospace;
+  --mono: var(--font-mono), "JetBrains Mono", var(--font-serif-jp, "Noto Serif JP"), ui-monospace, monospace;
 
   --r-sm: 8px;
   --r-md: 10px;

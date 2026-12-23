@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { env } from "@ctcd/core/env";
 import { ThemeScript } from "@ctcd/ui/ThemeScript";
-import { JapaneseFonts } from "@/components/JapaneseFonts";
+import { JapaneseFont } from "@/components/JapaneseFont";
 import { getSettings } from "@/lib/data";
 import { fontVariables } from "@/lib/fonts";
 import "./globals.css";
@@ -27,7 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <ThemeScript fallback={site.defaultTheme} />
       </head>
-      <body>{children}<JapaneseFonts /></body>
+      <body>{children}<JapaneseFont /></body>
     </html>
   );
 }

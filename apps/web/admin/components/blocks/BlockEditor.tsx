@@ -10,7 +10,7 @@ import type { ImageFields } from "@ctcd/core/image-markdown";
 import { parseMarkdown } from "@ctcd/core/markdown";
 import { Icon } from "@ctcd/ui/Icon";
 import { Menu } from "@ctcd/ui/Menu";
-import { JapaneseFonts } from "@/components/JapaneseFonts";
+import { JapaneseFont } from "@/components/JapaneseFont";
 import { BlockIcon, BlockMenu, type Anchor, type MenuKeys } from "./BlockMenu";
 import { BLOCKS, type BlockItem } from "./catalog";
 import { alignColumn, insertBlock, markdownSlice, moveBlock } from "./commands";
@@ -193,7 +193,7 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
 
   return (
     <>
-      <JapaneseFonts always />
+      <JapaneseFont always />
       <div role="toolbar" aria-label="Formatting" className="md-toolbar bk-toolbar">
         <div className="format-tools">
           <button type="button" className="bk-insert" disabled={disabled} aria-haspopup="listbox" onMouseDown={(e) => e.preventDefault()}
