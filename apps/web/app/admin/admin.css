@@ -433,27 +433,24 @@ body {
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--ln);
 }
-@media (max-width: 1100px) {
-  .editor-head {
-    top: 58px;
-  }
-}
-.editor-title { margin-bottom: 20px; }
-/* One line. The save state keeps its room, so the collection after it never moves. */
+/* Two rows: where the post stands, then the title with the buttons. On scroll the first row leaves and the second stays,
+   so Post is always in reach. The save state keeps its room, so the collection after it never moves. */
+.shell { --nav: 0px; --head-1: 56px; --head-2: 66px; --head-stuck: calc(var(--nav) + var(--head-2)); }
+@media (max-width: 1100px) { .shell { --nav: 58px; } }
 @media (min-width: 741px) {
-  .editor-head { flex-wrap: nowrap; }
-  .editor-head > .row { flex: 1; }
-  .editor-head > .post-actions { flex: none; }
+  .editor-head { display: grid; grid-template: var(--head-1) var(--head-2) / minmax(0, 1fr) auto; top: calc(var(--nav) - var(--head-1)); gap: 0 12px; padding-block: 0; margin-bottom: 8px; border-bottom: 0; background: var(--bg); backdrop-filter: none; }
+  .editor-title { padding-top: 5px; }
+  .editor-head:has(.save-state--error) { top: var(--nav); } /* a failed save must be seen */
+  .editor-head > .row { grid-column: 1 / -1; align-self: stretch; margin-inline: calc(-1 * clamp(16px, 3.2vw, 44px)); padding-inline: clamp(16px, 3.2vw, 44px); border-bottom: 1px solid var(--ln); }
   .editor-head .badge { flex: none; }
   .editor-save { flex: none; min-width: 112px; max-width: 220px; }
 }
-@media (max-width: 1280px) { .post-actions .open-post span { display: none; } }
 /* Where the post is filed: opens the list of collections. Same width for every name; a long one fades out. */
 .head-collection { position: relative; flex: 0 1 220px; display: flex; align-items: center; min-width: 0; border-radius: var(--r-sm); color: var(--ink2); }
 .head-collection:hover { background: var(--sf2); }
 .head-collection > svg { position: absolute; left: 9px; color: var(--mu); pointer-events: none; }
 .head-collection > svg:last-child { left: auto; right: 8px; }
-.head-collection__select { min-width: 0; width: 100%; height: 34px; padding: 0 28px 0 32px; appearance: none; border: 0; border-radius: inherit; background: none; color: inherit; font: 500 14px var(--sans); white-space: nowrap; overflow: clip; overflow-clip-margin: content-box; mask-image: linear-gradient(to right, #000 calc(100% - 52px), transparent calc(100% - 28px)); cursor: pointer; }
+.head-collection__select { min-width: 0; width: 100%; height: 34px; padding: 0 28px 0 32px; appearance: none; border: 0; border-radius: inherit; background: none; color: inherit; font: 500 13px var(--sans); white-space: nowrap; overflow: clip; overflow-clip-margin: content-box; mask-image: linear-gradient(to right, #000 calc(100% - 52px), transparent calc(100% - 28px)); cursor: pointer; }
 .head-collection:has(:focus-visible) { outline: 2px solid var(--ac); }
 .head-collection__select::picker-icon { display: none; } /* has its own arrow */
 .head-collection__select:disabled { cursor: default; }
@@ -471,23 +468,25 @@ body {
   color: var(--bad);
 }
 /* Post settings: a panel beside the text, or over the page when there is no room. */
-.editor-grid { --panel-top: 81px; display: grid; gap: 20px; align-items: start; }
+.editor-grid { --panel-top: var(--head-stuck); display: grid; gap: 20px; align-items: start; }
 .editor-scrim { display: none; }
 .editor-side { border: 1px solid var(--ln); border-radius: var(--r-lg); background: var(--sf); }
-.editor-side__head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 4px; min-height: 47px; padding: 4px 8px; border-bottom: 1px solid var(--ln); background: var(--sf); font-size: 14px; }
+.editor-side__head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 4px; min-height: 47px; padding: 4px 8px; border-bottom: 1px solid var(--ln); background: var(--sf); font-size: 13.5px; }
 /* Every setting is one row: name on the left, control on the right. */
 .settings-rows { display: grid; gap: 10px; padding: 14px 16px 16px; }
 .settings-rows .field { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 6px 10px; align-items: center; }
 .settings-rows .field > :nth-child(n + 3) { grid-column: 2; }
-.settings-rows .label { color: var(--mu); }
-.settings-rows :is(.input, .tag-input, .btn, .slug-input) { width: 100%; min-height: 38px; font-size: 14px; }
-.settings-rows .input { height: 38px; padding-block: 0; }
+.settings-rows .label { color: var(--mu); font-size: 12.5px; font-weight: 500; }
+.settings-rows :is(.input, .tag-input, .btn, .slug-input) { width: 100%; min-height: 36px; font-size: 13px; }
+.settings-rows .btn { font-weight: 500; }
+.settings-rows .input { height: 36px; padding: 0 10px; }
+.settings-rows select.input { padding-right: 30px; }
 .settings-rows .tag-input { padding: 4px 6px; }
-.settings-rows .tag-input input { font-size: 14px; min-width: 72px; height: 28px; }
+.settings-rows .tag-input input { font-size: 13px; min-width: 72px; height: 28px; }
 .settings-rows .hint { font-size: 12.5px; line-height: 1.45; }
 .slug-input { position: relative; }
 .slug-input:has(button) .input { padding-right: 38px; }
-.slug-input button { position: absolute; top: 3px; right: 3px; width: 32px; height: 32px; min-height: 0; }
+.slug-input button { position: absolute; top: 2px; right: 3px; width: 32px; height: 32px; min-height: 0; }
 .cover-input { display: flex; align-items: center; gap: 4px; }
 .cover-input > button:first-child { flex: 1; min-width: 0; padding: 0; border: 0; background: none; border-radius: var(--r-md); }
 .cover-input .cover-preview { display: block; }
@@ -498,7 +497,6 @@ body {
   .panel-toggle[aria-expanded="true"] { display: none; } /* the button is in the panel then */
   .editor-side { position: sticky; top: var(--panel-top); max-height: calc(100dvh - var(--panel-top) - 20px); overflow-y: auto; }
 }
-@media (min-width: 900px) and (max-width: 1100px) { .editor-grid { --panel-top: 139px; } }
 @media (min-width: 900px) and (max-height: 520px) { .editor-side { position: static; max-height: none; } }
 @media (max-width: 899px) {
   .editor-grid:not([data-panel="open"]) .editor-side { display: none; }
@@ -1288,6 +1286,7 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   .md-toolbar .tool-strip button { min-width: 36px; }
   .md-toolbar .segmented { padding-block: 0; }
   .md-textarea, .main :is(input,select,textarea) { font-size: 16px; }
+  .main .head-collection__select { font-size: 13px; } /* not shown on phones, where small fields zoom the page */
   .md-textarea, .md-preview { min-height: clamp(300px, 52dvh, 620px); padding: 16px; }
   .sidebar { height: 100dvh; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
   .post-actions .open-post span { display: none; }
@@ -1471,8 +1470,7 @@ body:has(.library-dialog[open]) { overflow: hidden; }
 
 /* ------------------------------------------------------- block editor */
 .md-editor[data-visual] { overflow: visible; }
-.bk-toolbar { position: sticky; top: 61px; z-index: 12; background: color-mix(in srgb, var(--sf2) 45%, var(--sf)); border-radius: var(--r-lg) var(--r-lg) 0 0; }
-@media (max-width: 1100px) { .bk-toolbar { top: 119px; } }
+.bk-toolbar { position: sticky; top: var(--head-stuck); z-index: 12; background: color-mix(in srgb, var(--sf2) 45%, var(--sf)); border-radius: var(--r-lg) var(--r-lg) 0 0; }
 @media (max-width: 740px) { .bk-toolbar { top: 62px; } }
 @media (max-height: 520px) { .bk-toolbar { position: static; } }
 .bk-toolbar ruby { font: 600 13px/1 var(--sans); }
@@ -1491,9 +1489,28 @@ body:has(.library-dialog[open]) { overflow: hidden; }
 .bk-header textarea { display: block; resize: none; overflow: hidden; field-sizing: content; min-height: 0; }
 .bk-subtitle { width: 100%; border: 0; background: none; color: var(--mu); font: 18px/1.5 var(--sans); padding: 8px 0 0; outline: none; }
 .bk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 14px 0; border-bottom: 1px solid var(--ln); font-size: 12.5px; color: var(--mu); }
-.bk-meta label { display: inline-flex; align-items: center; gap: 6px; }
+.bk-meta > * { display: inline-flex; align-items: center; gap: 6px; }
 .bk-meta input { height: 2.2em; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--ink2); font: 13px var(--sans); padding: 4px 6px; }
-.bk-meta input:is(:hover, :focus) { border-color: var(--ln2); }
+.bk-meta input:is(:hover, :focus), .date-button:is(:hover, [aria-expanded="true"]) { border-color: var(--ln2); }
+.date-button { display: inline-flex; align-items: center; gap: 7px; min-height: 29px; padding: 4px 6px; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--ink2); font: 13px var(--sans); }
+.date-button svg { color: var(--mu); }
+@media (pointer: coarse) { .date-button { min-height: 36px; font-size: 16px; } }
+.bk-menu.calendar { width: 272px; padding: 10px; gap: 6px; overflow-y: auto; }
+.calendar button { border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font: 500 13px var(--sans); }
+.calendar button:hover:enabled { background: var(--sf3); }
+.calendar button:disabled { opacity: 0.4; }
+.calendar__head, .calendar__foot { display: flex; align-items: center; justify-content: space-between; }
+.calendar__head b { font: 600 14px var(--sans); }
+.calendar__head button { width: 32px; height: 32px; display: grid; place-items: center; color: var(--ink2); }
+.calendar__days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.calendar__days span { padding: 4px 0; font: 500 11.5px var(--sans); color: var(--mu); }
+.calendar__days button { height: 32px; padding: 0; font-variant-numeric: tabular-nums; }
+.calendar__days [data-outside] { color: var(--mu); }
+.calendar__days [aria-current] { box-shadow: inset 0 0 0 1px var(--ln2); }
+.calendar__days [aria-pressed="true"], .calendar__days [aria-pressed="true"]:hover { background: var(--ac); color: var(--aci); }
+.calendar__foot { border-top: 1px solid var(--ln); padding-top: 6px; }
+.calendar__foot button { padding: 6px 10px; color: var(--ac); }
+@media (pointer: coarse) { .calendar__head button, .calendar__days button, .calendar__foot button { height: 38px; } .calendar__head button { width: 42px; } }
 .bk-area { position: relative; }
 .bk-area::before { content: ""; position: absolute; inset: 0 100% 0 -80px; } /* keeps hover alive in the gutter */
 .bk { outline: none; min-height: 300px; overflow-wrap: anywhere; }
@@ -1604,7 +1621,7 @@ body:has(.library-dialog[open]) { overflow: hidden; }
 
 /* iOS zooms the page in when a focused field has text under 16px, and does not zoom back. */
 @media (pointer: coarse) {
-  :is(input, select, textarea):not(.title-input, .bk-subtitle) { font-size: 16px !important; }
+  :is(input, select, textarea):not(.title-input, .bk-subtitle, .head-collection__select) { font-size: 16px !important; }
   .bk-menu [role="option"], .bk-actions .menu-item { min-height: 44px; }
   .bk-bubble button { min-width: 38px; height: 40px; }
   .bk-bubble { max-width: calc(100vw - 16px); overflow-x: auto; }
@@ -1612,6 +1629,8 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   .bk-gutter button { width: 40px; height: 36px; }
   .bk-row__tools button { height: 40px; }
 }
+/* Tablets do not zoom into small fields, so the settings can stay compact there. */
+@media (pointer: coarse) and (min-width: 741px) { .settings-rows :is(input, select) { font-size: 14px !important; } }
 
 /* ---- post filters: one line; behind a button unless the screen is wide */
 .filter-toggle { display: none; }

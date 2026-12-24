@@ -15,6 +15,7 @@ import { markStale, refreshBeforeLeaving } from "@/admin/lib/freshness";
 import { imageMarkdown, readImage, type ImageFields } from "@ctcd/core/image-markdown";
 import { AdminLink } from "./AdminLink";
 import { CollectionDialog } from "./CollectionDialog";
+import { DatePicker } from "./DatePicker";
 import { TypeDialog } from "./TypeDialog";
 import { ImageDialog, type ImageRequest } from "./ImageDialog";
 import { Field } from "./blocks/Field";
@@ -530,6 +531,7 @@ export function Editor({
             <Icon name="chevronDown" size={14} />
           </div>
         </div>
+        <h1 className="editor-title">{isNew ? "New post" : "Edit post"}</h1>
         <div className="row-wrap post-actions">
           {!isNew && (
             <a href={`${webUrl}/blog/${draft.slug}`} target="_blank" rel="noopener" className="btn btn--sm open-post" aria-label="Open on site">
@@ -616,7 +618,6 @@ export function Editor({
       {creating === "type" && <TypeDialog onClose={() => setCreating(null)}
         onSaved={(name) => { setTypes((all) => [...all, name].sort()); set("type", name); setCreating(null); }} />}
       {image && <ImageDialog request={image} onClose={() => setImage(null)} onInsert={insertImage} />}
-      <h1 className="editor-title">{isNew ? "New post" : "Edit post"}</h1>
       <div className="editor-grid" data-panel={panel === undefined ? undefined : panel ? "open" : "closed"}>
         {/* ------------------------------------------------ writing area */}
         <div className="stack" style={{ gap: 14 }}>
@@ -634,7 +635,7 @@ export function Editor({
                     <Field multiline className="title-input" value={source.title} placeholder="Title" aria-label="Title" onValue={(v) => setField("title", v)} />
                     <Field multiline className="bk-subtitle" value={source.subtitle} placeholder="Subtitle or short summary" aria-label="Subtitle" onValue={(v) => setField("subtitle", v)} />
                     <div className="bk-meta">
-                      <label>Date <input type="date" value={source.date} onChange={(e) => setField("date", e.target.value)} /></label>
+                      <span>Date <DatePicker value={source.date} onValue={(v) => setField("date", v)} /></span>
                       <label>Author <Field value={source.author} maxLength={120} placeholder={author} onValue={(v) => setField("author", v)} /></label>
                     </div>
                   </div>
