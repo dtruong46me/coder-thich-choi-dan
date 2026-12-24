@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { env } from "@ctcd/core/env";
 import { ThemeScript } from "@ctcd/ui/ThemeScript";
+import { proseSpacing } from "@ctcd/ui/spacing";
 import { JapaneseFont } from "@/components/JapaneseFont";
 import { getSettings } from "@/lib/data";
 import { fontVariables } from "@/lib/fonts";
@@ -23,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { site } = await getSettings();
   return (
-    <html lang={site.defaultLang} data-theme={site.defaultTheme} className={fontVariables} suppressHydrationWarning>
+    <html lang={site.defaultLang} data-theme={site.defaultTheme} className={fontVariables} style={proseSpacing(site)} suppressHydrationWarning>
       <head>
         <ThemeScript fallback={site.defaultTheme} />
       </head>

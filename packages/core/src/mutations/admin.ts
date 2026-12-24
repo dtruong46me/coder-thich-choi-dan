@@ -17,6 +17,7 @@ import {
   type CommentStatus,
   type Settings,
 } from "../types";
+import { SPACINGS } from "../types";
 import {
   badRequest,
   bool,
@@ -490,6 +491,9 @@ const SETTINGS_PARSERS: { [K in keyof Settings]: (v: Input) => Settings[K] } = {
     defaultLang: oneOf(v.defaultLang, ["vi", "en"] as const, "Default language"),
     defaultTheme: oneOf(v.defaultTheme, ["dark", "light"] as const, "Default theme"),
     postsPerPage: int(v.postsPerPage, "Posts per page", { min: 1, max: 100 }),
+    // Optional: a Settings page opened before these existed does not send them.
+    lineSpacing: oneOf(v.lineSpacing ?? "normal", SPACINGS, "Line spacing"),
+    paragraphSpacing: oneOf(v.paragraphSpacing ?? "normal", SPACINGS, "Paragraph spacing"),
     featuredCollection: str(v.featuredCollection, "Featured collection", { max: 100 }),
   }),
   home: (v) => ({
