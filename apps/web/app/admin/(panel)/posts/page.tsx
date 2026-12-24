@@ -22,8 +22,8 @@ export default async function PostsPage() {
         title="Posts"
         description="Drafts and posts you can edit."
         actions={
-          canCreate(admin) && <AdminLink href="/admin/posts/new" className="btn btn--primary">
-            <Icon name="plus" /> New post
+          canCreate(admin) && <AdminLink href="/admin/posts/new" className="btn btn--primary new-post" aria-label="New post">
+            <Icon name="plus" /> <span>New post</span>
           </AdminLink>
         }
       />

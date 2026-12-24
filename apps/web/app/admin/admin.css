@@ -1336,6 +1336,11 @@ body:has(.library-dialog[open]) { overflow: hidden; }
 .posts-table .post-title small { font: 13px/1.5 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .posts-table .post-title small span + span::before { content: "·"; margin: 0 7px; color: var(--mu); }
 .posts-table .edited { color: var(--gd); }
+.post-brief svg { display: inline-block; vertical-align: -2px; margin-right: 6px; }
+@media (min-width: 670px) {
+  .post-brief { display: none; }
+  .posts-table .post-title small .post-brief + span::before { content: none; }
+}
 .posts-table time { font-size: 13px; color: var(--mu); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .posts-table :is(td, th):nth-child(3) { padding-left: 4px; }
 .posts-table th:nth-child(3) { padding-left: 14px; }
@@ -1575,22 +1580,16 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   .posts-clear { grid-column: 1 / -1; }
   .posts-table, .posts-table tbody { display: block; }
   .posts-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .posts-table tbody tr {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) 42px;
-    grid-template-areas: "title title title actions" "status visibility updated updated";
-    align-items: center;
-    gap: 4px 6px;
-    padding: 10px 12px 8px 14px;
-    border-bottom: 1px solid var(--ln);
-  }
+  .posts-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) 42px 42px; align-items: center; padding: 4px 4px 4px 14px; border-bottom: 1px solid var(--ln); }
   .posts-table tbody tr:last-child { border-bottom: 0; }
   .posts-table tbody tr td { padding: 0; border: 0; min-width: 0; }
-  .posts-table td:nth-child(1) { grid-area: title; }
-  .posts-table td:nth-child(2) { grid-area: status; }
-  .posts-table td:nth-child(3) { grid-area: visibility; }
-  .posts-table td:nth-child(4) { grid-area: updated; justify-self: end; }
-  .posts-table td:nth-child(5) { grid-area: actions; align-self: start; }
+  .posts-table td:is(:nth-child(2), :nth-child(4)), .posts-table :is(.edited, .post-type, .post-slug) { display: none; }
+  .posts-table .post-title { padding-block: 9px; }
+  .posts-table td:nth-child(n + 3) :is(.btn, .icon-btn) { width: 42px; height: 42px; padding: 0; justify-content: center; color: var(--mu); }
+  .post-visibility-button .row > span, .post-visibility-button > svg:last-child { display: none; }
+  .post-visibility-button .row svg { width: 17px; height: 17px; }
+  .new-post { width: 44px; padding: 0; justify-content: center; }
+  .new-post span { display: none; }
 }
 
 /* ---- image tools */
