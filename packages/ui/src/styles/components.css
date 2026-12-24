@@ -621,33 +621,33 @@ a.tag:hover {
 }
 
 /* ------------------------------------------------------------- select list
-   Same look as .menu. Other browsers, and touch screens, keep the system's own list. */
+   Same look as .menu. Browsers without this feature keep the system's own list. */
 option { background: var(--sf); color: var(--ink); }
 @supports (appearance: base-select) {
-  @media (pointer: fine) {
-    select:not([multiple]), ::picker(select) { appearance: base-select; }
-    select:not([multiple]) { align-items: center; white-space: nowrap; }
-    select.input::picker-icon { display: none; } /* has its own arrow */
-    select::picker-icon { content: ""; flex: none; width: 6px; height: 6px; margin: -3px 3px 0 8px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; rotate: 45deg; }
-    ::picker(select) {
-      min-width: max(anchor-size(self-inline), 150px);
-      max-height: min(340px, 60dvh);
-      margin-block: 6px;
-      padding: 6px;
-      background: var(--sf);
-      border: 1px solid var(--ln2);
-      border-radius: var(--r-lg);
-      box-shadow: var(--shadow-lg);
-      scrollbar-width: thin;
-    }
-    select:open::picker(select) { animation: pop 0.14s var(--ease); }
-    select option { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 6px 10px; border-radius: var(--r-sm); background: none; color: var(--ink); font: 500 14px/1.4 var(--sans); }
-    select option + option { margin-top: 2px; }
-    select option:is(:hover, :focus-visible):enabled { background: var(--sf2); outline: none; }
-    select option:checked { background: color-mix(in srgb, var(--ac) 12%, transparent); color: var(--ac); }
-    select option:disabled { color: var(--mu); }
-    select option::checkmark { content: ""; order: 1; flex: none; width: 5px; height: 9px; margin: -3px 3px 0 auto; border: solid currentColor; border-width: 0 1.8px 1.8px 0; rotate: 45deg; }
+  select:not([multiple]), ::picker(select) { appearance: base-select; }
+  select:not([multiple]) { align-items: center; white-space: nowrap; }
+  select.input:not([multiple]) { overflow: clip; overflow-clip-margin: content-box; } /* long names stop before the arrow */
+  select.input::picker-icon { display: none; } /* has its own arrow */
+  select::picker-icon { content: ""; flex: none; width: 6px; height: 6px; margin: -3px 3px 0 8px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; rotate: 45deg; }
+  ::picker(select) {
+    min-width: max(anchor-size(self-inline), 150px);
+    max-height: min(340px, 60dvh);
+    margin-block: 6px;
+    padding: 6px;
+    background: var(--sf);
+    border: 1px solid var(--ln2);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-lg);
+    scrollbar-width: thin;
   }
+  select:open::picker(select) { animation: pop 0.14s var(--ease); }
+  select option { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 6px 10px; border-radius: var(--r-sm); background: none; color: var(--ink); font: 500 14px/1.4 var(--sans); }
+  select option + option { margin-top: 2px; }
+  select option:is(:hover, :focus-visible):enabled { background: var(--sf2); outline: none; }
+  select option:checked { background: color-mix(in srgb, var(--ac) 12%, transparent); color: var(--ac); }
+  select option:disabled { color: var(--mu); }
+  select option::checkmark { content: ""; order: 1; flex: none; width: 5px; height: 9px; margin: -3px 3px 0 auto; border: solid currentColor; border-width: 0 1.8px 1.8px 0; rotate: 45deg; }
+  @media (pointer: coarse) { select option { min-height: 44px; } }
 }
 
 /* ------------------------------------------------------------- dialog */
