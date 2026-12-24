@@ -2,7 +2,7 @@
 // them only after requireAdmin().
 import { one, query } from "../db";
 import { commentPostWhere, postScope, postScopeWhere } from "../auth/posts";
-import type { AdminCollection, AdminComment, AdminPost, AdminTag, AdminUser, CommentStatus } from "../types";
+import type { AdminCollection, AdminComment, AdminPost, AdminPostType, AdminTag, AdminUser, CommentStatus } from "../types";
 
 const adminPostSelect = (body: string) => `
   SELECT p.id, p.slug, p.title, p.excerpt, ${body} AS body_md, p.cover_url, p.cover_alt, p.cover_caption,
@@ -121,6 +121,13 @@ export async function listAdminTags(): Promise<AdminTag[]> {
     `SELECT t.id, t.slug, count(pt.post_id) AS posts
      FROM tags t LEFT JOIN post_tags pt ON pt.tag_id = t.id
      GROUP BY t.id ORDER BY posts DESC, t.slug`,
+  );
+}
+
+export async function listAdminTypes(): Promise<AdminPostType[]> {
+  return query<AdminPostType>(
+    `SELECT t.id, t.name, (SELECT count(*) FROM posts p WHERE p.type = t.name) AS posts
+     FROM post_types t ORDER BY lower(t.name)`,
   );
 }
 

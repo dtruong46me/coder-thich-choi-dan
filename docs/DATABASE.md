@@ -11,6 +11,7 @@ Mọi script đọc file này: `scripts/db.mjs`, `scripts/local-db.mjs`, `script
 | `post_revisions` | Mỗi lần Publish thêm một dòng (v1, v2…). Trang public đọc phiên bản `live_version`. |
 | `collections` | Cây collection (`parent_id`), `visibility`, `titles_public` (kiểu Diary) |
 | `tags`, `post_tags` | Tag và bài ↔ tag |
+| `post_types` | Danh sách loại bài; `posts.type` giữ tên loại |
 | `comments` | Bình luận, `status` = `pending/approved/hidden/spam`, `parent_id` cho trả lời |
 | `likes` | Một like mỗi khách mỗi bài (`visitor_id` là cookie ẩn danh) |
 | `settings` | Mỗi nhóm cài đặt là một dòng JSON: `site`, `profile`, `currently`, `comments` |

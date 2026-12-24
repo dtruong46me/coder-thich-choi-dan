@@ -10,7 +10,7 @@ export default async function CvPage() {
   const [{ profile }, posts] = await Promise.all([getSettings(), getPosts()]);
   const facts = profile.facts.filter((fact) => fact.visible !== false);
   const github = visibleProfileLinks(profile.links).find(({ service }) => service === "github");
-  const writing = posts.filter((post) => post.type === "article" || post.type === "tutorial").slice(0, 4);
+  const writing = posts.filter((post) => post.type !== "diary").slice(0, 4);
 
   return (
     <main className="container cv-page">

@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { fold, TYPE_LABEL } from "@ctcd/core/format";
-import type { PostType, PublicPost } from "@ctcd/core/types";
+import { fold } from "@ctcd/core/format";
+import type { PublicPost } from "@ctcd/core/types";
 import { Icon } from "@ctcd/ui/Icon";
 import { PostRow } from "./PostList";
 
 type Sort = "newest" | "oldest" | "longest";
-const TYPES: PostType[] = ["article", "tutorial", "essay", "note"];
 
 /** Search, tag chips, type/language filters and sorting for the Blog page. */
 export function BlogExplorer({
@@ -94,6 +93,7 @@ export function BlogExplorer({
       );
   }, [posts, q, tag, collection, type, lang, sort]);
 
+  const types = useMemo(() => [...new Set(posts.map((p) => p.type))].filter((t) => t && t !== "diary").sort(), [posts]);
   const activeCollection = collections.find((c) => c.slug === collection);
   const filtered = !!(q || tag || collection || type || lang);
 
@@ -140,17 +140,13 @@ export function BlogExplorer({
           ) : <kbd className="kbd">/</kbd>}
         </div>
         <div className="blog-filters">
-          <label>
+          {types.length > 0 && <label>
             <span className="sr-only">Type</span>
             <select className="input" value={type} onChange={(e) => setType(e.target.value)}>
               <option value="">All types</option>
-              {TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {TYPE_LABEL[t]}
-                </option>
-              ))}
+              {types.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
-          </label>
+          </label>}
           <label>
             <span className="sr-only">Language</span>
             <select className="input" value={lang} onChange={(e) => setLang(e.target.value)}>
