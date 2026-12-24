@@ -351,7 +351,7 @@ export async function updateCollection(id: number, input: Input): Promise<Result
   } catch (e) {
     fromDbError(e);
   }
-  // privacy can change which posts are public, so refresh everything post-related
+  // A trigger makes the posts of a private collection private. Privacy can change which posts are public, so refresh everything post-related
   return { data: null, tags: [TAGS.collections, TAGS.posts] };
 }
 

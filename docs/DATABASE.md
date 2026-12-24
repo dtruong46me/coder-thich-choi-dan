@@ -9,7 +9,7 @@ Mọi script đọc file này: `scripts/db.mjs`, `scripts/local-db.mjs`, `script
 | --- | --- |
 | `posts` | Bản **nháp** đang sửa của mỗi bài + trạng thái (`draft/published/archived`), quyền xem (`public/unlisted/private`), `live_version` |
 | `post_revisions` | Mỗi lần Publish thêm một dòng (v1, v2…). Trang public đọc phiên bản `live_version`. |
-| `collections` | Cây collection (`parent_id`), `visibility`, `titles_public` (kiểu Diary) |
+| `collections` | Cây collection (`parent_id`), `visibility`, `titles_public` (kiểu Diary). Collection `private` thì mọi bài bên trong cũng `private` (trigger, migration 011) |
 | `tags`, `post_tags` | Tag và bài ↔ tag |
 | `post_types` | Danh sách loại bài; `posts.type` giữ tên loại |
 | `comments` | Bình luận, `status` = `pending/approved/hidden/spam`, `parent_id` cho trả lời |

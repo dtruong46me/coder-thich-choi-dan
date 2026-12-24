@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { readingMinutes, slugify, VISIBILITY_LABEL } from "@ctcd/core/format";
 import { VISIBILITIES, type AdminPost, type Lang, type PostType, type Visibility } from "@ctcd/core/types";
@@ -72,6 +73,13 @@ const fromPost = (p: AdminPost): Draft => ({
   coverCaption: p.coverCaption,
 });
 
+const PanelIcon = () => (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+    <rect x="2" y="4" width="20" height="16" rx="3" />
+    <path d="M15 4v16" />
+  </svg>
+);
+
 /** The last option of a list: opens a dialog instead of being chosen. */
 const NEW = "+new";
 
@@ -138,7 +146,7 @@ export function Editor({
   defaultDate,
 }: {
   post: AdminPost | null;
-  collections: { id: number; name: string }[];
+  collections: { id: number; name: string; private: boolean }[];
   knownTags: string[];
   types: string[];
   /** May add collections and types. */
@@ -180,7 +188,10 @@ export function Editor({
   const [creating, setCreating] = useState<"collection" | "type" | null>(null);
   const [panel, setPanel] = usePanel();
   const panelToggle = useRef<HTMLButtonElement>(null);
-  const closePanel = () => { setPanel(false); panelToggle.current?.focus(); };
+  const panelClose = useRef<HTMLButtonElement>(null);
+  // One button shows at a time, so the focus moves to the other one.
+  const openPanel = () => { flushSync(() => setPanel(true)); panelClose.current?.focus({ preventScroll: true }); };
+  const closePanel = () => { flushSync(() => setPanel(false)); panelToggle.current?.focus({ preventScroll: true }); };
   const imageOpen = image !== null;
 
   function changed() {
@@ -450,6 +461,12 @@ export function Editor({
     });
   };
 
+  /** A private collection makes the post private. It stays private when it leaves, until someone changes it. */
+  function setCollection(next?: { id: number; private: boolean }) {
+    setDraft((d) => ({ ...d, collectionId: next?.id ?? null, visibility: next?.private ? "private" : d.visibility }));
+    changed();
+  }
+
   function updateSource(value: string) {
     const title = readSource(value)?.title;
     setDraft((d) => ({ ...d, bodyMd: value, ...(title !== undefined ? { title, ...(!slugTouched && title !== d.title ? { slug: slugify(title) } : {}) } : {}) }));
@@ -468,6 +485,7 @@ export function Editor({
     </div>
   );
   const words = (source?.markdown ?? "").split(/\s+/).filter(Boolean).length;
+  const inPrivate = collections.some((c) => c.id === draft.collectionId && c.private);
   const canChangePrivacy = status !== "published" || canPublish;
 
   return (
@@ -560,26 +578,20 @@ export function Editor({
                 </Menu>
           )}
           <button ref={panelToggle} type="button" className="icon-btn icon-btn--ghost panel-toggle" aria-label="Post settings" title="Post settings"
-            aria-expanded={panel ?? true} aria-controls="post-settings" onClick={() => setPanel(!panel)}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-              <rect x="2" y="4" width="20" height="16" rx="3" />
-              <path d="M15 4v16" />
-            </svg>
+            aria-expanded={panel ?? true} aria-controls="post-settings" onClick={openPanel}>
+            <PanelIcon />
           </button>
         </div>
       </div>
       {error && <p className="notice notice--bad" role="alert">{error}</p>}
       {creating === "collection" && <CollectionDialog onClose={() => setCreating(null)}
-        onSaved={(added) => { setCollections((all) => [...all, added]); set("collectionId", added.id); setCreating(null); }} />}
+        onSaved={(added) => { setCollections((all) => [...all, added]); setCollection(added); setCreating(null); }} />}
       {creating === "type" && <TypeDialog onClose={() => setCreating(null)}
         onSaved={(name) => { setTypes((all) => [...all, name].sort()); set("type", name); setCreating(null); }} />}
       {image && <ImageDialog request={image} onClose={() => setImage(null)} onInsert={insertImage} />}
       <div className="editor-grid" data-panel={panel === undefined ? undefined : panel ? "open" : "closed"}>
         {/* ------------------------------------------------ writing area */}
         <div className="stack" style={{ gap: 14 }}>
-          <div className="editor-intro"><h1>{isNew ? "New post" : "Edit post"}</h1>
-            {mode !== "visual" && <p className="hint">Fill in the fields between the two --- lines, then write below. Use YYYY-MM-DD for date, or leave date and author blank to use site defaults.</p>}
-          </div>
           <div className="md-editor" data-visual={mode === "visual" || undefined}>
             {mode === "visual" ? (source ? (
               <BlockEditor value={source.markdown} disabled={publishing || imageOpen} tabs={modeTabs}
@@ -617,6 +629,7 @@ export function Editor({
                 disabled={mode === "preview" || imageOpen || publishing}><Icon name="image" size={16} /></button>
               {modeTabs}
             </div>
+            {mode !== "preview" && <p className="md-tip hint">Fill in the fields between the two --- lines, then write below. Use YYYY-MM-DD for date, or leave date and author blank to use site defaults.</p>}
             <div className="md-body" data-mode={mode}>
               {mode !== "preview" && (
                 <textarea
@@ -672,31 +685,31 @@ export function Editor({
         <aside id="post-settings" className="editor-side" aria-label="Post settings" inert={publishing || imageOpen}
           onKeyDown={(e) => { if (e.key === "Escape" && !matchMedia(DOCKED).matches) closePanel(); }}>
           <div className="editor-side__head">
+            <button ref={panelClose} type="button" className="icon-btn icon-btn--ghost" aria-label="Close post settings" title="Close post settings" onClick={closePanel}><PanelIcon /></button>
             <b>Post settings</b>
-            <button type="button" className="icon-btn icon-btn--ghost" aria-label="Close post settings" onClick={closePanel}><Icon name="x" size={16} /></button>
           </div>
           <div className="settings-rows">
             <div className="field">
               <label htmlFor="coll" className="label">Collection</label>
               <select id="coll" className="input" value={draft.collectionId ?? ""} disabled={!canChangePrivacy}
-                onChange={(e) => e.target.value === NEW ? setCreating("collection") : set("collectionId", e.target.value ? Number(e.target.value) : null)}>
+                onChange={(e) => e.target.value === NEW ? setCreating("collection") : setCollection(collections.find((c) => c.id === Number(e.target.value)))}>
                 <option value="">None</option>
-                {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {collections.map((c) => <option key={c.id} value={c.id}>{c.name}{c.private && " · Private"}</option>)}
                 {canManageLibrary && <option value={NEW} className="option-new">+ New collection…</option>}
               </select>
             </div>
             <div className="field">
               <label htmlFor="vis" className="label">Visibility</label>
-              <select id="vis" className="input" value={draft.visibility} disabled={!canChangePrivacy} onChange={(e) => set("visibility", e.target.value as Visibility)}>
+              <select id="vis" className="input" value={draft.visibility} disabled={!canChangePrivacy || inPrivate} onChange={(e) => set("visibility", e.target.value as Visibility)}>
                 {VISIBILITIES.map((v) => <option key={v} value={v}>{VISIBILITY_LABEL[v]}</option>)}
               </select>
               {(draft.visibility !== "public" || !canChangePrivacy) && (
-                <p className="hint">{canChangePrivacy ? VIS_HELP[draft.visibility] : "Publishing permission is required to change this."}</p>
+                <p className="hint">{!canChangePrivacy ? "Publishing permission is required to change this." : inPrivate ? "Set by its collection, which is private." : VIS_HELP[draft.visibility]}</p>
               )}
-              {draft.visibility === "private" && (
+              {draft.visibility === "private" && draft.type === "diary" && (
                 <label className="check">
                   <input type="checkbox" checked={draft.metaPublic} disabled={!canChangePrivacy} onChange={(e) => set("metaPublic", e.target.checked)} />
-                  <span>Show title and date publicly<small>Used by diary entries.</small></span>
+                  <span>Show title and date publicly</span>
                 </label>
               )}
             </div>

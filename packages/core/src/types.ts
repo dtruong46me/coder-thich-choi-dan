@@ -73,6 +73,8 @@ export type AdminPost = {
   metaPublic: boolean;
   collectionId: number | null;
   collectionName: string | null;
+  /** The post is private because its collection is. */
+  collectionPrivate: boolean;
   tags: string[];
   publishedAt: string | null;
   createdAt: string;

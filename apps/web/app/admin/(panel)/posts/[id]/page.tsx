@@ -51,7 +51,7 @@ export default async function EditPostPage({ params }: { params: Params }) {
       <Editor
         key={post?.id ?? "new"}
         post={post}
-        collections={availableCollections.map((c) => ({ id: c.id, name: c.name }))}
+        collections={availableCollections.map((c) => ({ id: c.id, name: c.name, private: c.visibility === "private" }))}
         knownTags={tags}
         types={types.map((type) => type.name)}
         canManageLibrary={canAccess(admin, "collections")}
