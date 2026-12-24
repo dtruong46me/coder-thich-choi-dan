@@ -23,7 +23,7 @@ type Open = { anchor: Anchor; from: number; to: number; query?: string };
 
 const read = (markdown: string) => toDoc(parseMarkdown(markdown));
 const write = (editor: Editor) => toMarkdown(editor.getJSON() as DocNode);
-const figure = ({ url, alt, caption }: ImageFields): DocNode => ({ type: "figure", attrs: { src: url, alt, caption } });
+const figure = ({ url, alt, caption }: ImageFields): DocNode => ({ type: "figure", attrs: { src: url, alt, caption } }) // size and alignment keep their value when replacing;
 const IMAGE_URL = /^https:\/\/\S+\.(?:png|jpe?g|webp|gif|avif)(?:[?#]\S*)?$/i;
 const TURN = BLOCKS.filter((b) => b.turn);
 const QUICK = ["image", "code", "bullet"].map((id) => BLOCKS.find((b) => b.id === id)!);
@@ -55,6 +55,7 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
   const keys = useRef<MenuKeys>(null);
   const area = useRef<HTMLDivElement>(null);
   const dismissed = useRef(-1);
+  const pointed = useRef(0);
   // The handlers below are created once, so they read the latest props from here.
   const live = useRef({ onChange, onImage });
   live.current = { onChange, onImage };
@@ -67,6 +68,7 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
     const node = editor.state.doc.nodeAt(pos);
     const dom = editor.view.nodeDOM(pos);
     if (!node || !(dom instanceof HTMLElement) || !area.current) return;
+    pointed.current = pos;
     const box = dom.getBoundingClientRect();
     const line = node.isTextblock ? parseFloat(getComputedStyle(dom).lineHeight) || 28 : 32;
     const next = { pos, top: box.top - area.current.getBoundingClientRect().top + (Math.min(line, box.height || line) - 28) / 2, empty: node.type.name === "paragraph" && !node.content.size };
@@ -153,6 +155,14 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
     inside.current = write(editor);
   }, [editor, value]);
 
+  // Images and fonts that load late move the blocks: keep the + and grip on their line.
+  useEffect(() => {
+    if (!editor || !area.current) return;
+    const watch = new ResizeObserver(() => { if (!editor.isDestroyed && pointed.current < editor.state.doc.content.size) point(editor, pointed.current); });
+    watch.observe(area.current);
+    return () => watch.disconnect();
+  }, [editor, point]);
+
   const closeMenu = useCallback(() => setMenu((old) => {
     if (old?.query !== undefined) dismissed.current = old.from;
     return null;
@@ -201,6 +211,10 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
           <button type="button" className="bk-insert" disabled={disabled} aria-haspopup="listbox" onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => { const { $to } = editor.state.selection; openAt(e.currentTarget, $to.depth ? $to.before(1) : $to.pos); }}>
             <Icon name="plus" size={15} /> <span>Insert</span>
+          </button>
+          <button type="button" className="bk-options" disabled={disabled || !current} aria-label="Block options" title="Move or change this block" aria-haspopup="menu"
+            onMouseDown={(e) => e.preventDefault()} onClick={(e) => { const button = e.currentTarget; if (current) setActions({ anchor: () => button.getBoundingClientRect(), pos: current.pos }); }}>
+            <Icon name="grip" size={16} />
           </button>
           <History editor={editor} disabled={disabled} />
         </div>

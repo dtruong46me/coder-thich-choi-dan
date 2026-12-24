@@ -1,7 +1,7 @@
 // Post blocks ⇄ the visual editor's document (ProseMirror JSON), and back to Markdown.
 // Markdown stays the only stored format. parseMarkdown(toMarkdown(toDoc(blocks))) must
 // give the same blocks back: `npm test` checks it.
-import { imageMarkdown } from "./image-markdown";
+import { imageMarkdown, type ImageAlign, type ImageWidth } from "./image-markdown";
 import { writeInline, type Run } from "./inline";
 import type { Align, Block, ListStyle } from "./markdown";
 import { writePanel, type Panel } from "./panels";
@@ -96,7 +96,7 @@ function toNode(block: Block): DocNode {
       return { type: "table", content: [row(block.head, "tableHeader"), ...block.rows.map((r) => row(r, "tableCell"))] };
     }
     case "image":
-      return { type: "figure", attrs: { src: block.src, alt: block.alt, caption: block.caption } };
+      return { type: "figure", attrs: { src: block.src, alt: block.alt, caption: block.caption, width: block.width ?? null, align: block.align ?? null } };
     case "embed":
       return { type: "embed", attrs: { url: block.url, title: block.title } };
     case "details":
@@ -232,7 +232,8 @@ function blockMd(node: DocNode): string {
     case "table":
       return tableMd(node);
     case "figure":
-      return attrs.src ? imageMarkdown({ url: String(attrs.src), alt: oneLine(attrs.alt), caption: oneLine(attrs.caption) }) : "";
+      return attrs.src ? imageMarkdown({ url: String(attrs.src), alt: oneLine(attrs.alt), caption: oneLine(attrs.caption),
+        width: (attrs.width ?? undefined) as ImageWidth | undefined, align: (attrs.align ?? undefined) as ImageAlign | undefined }) : "";
     case "embed":
       return attrs.url
         ? `@[${oneLine(attrs.title).replace(/[\\\]]/g, "\\$&")}](${String(attrs.url).replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/\s/g, "%20")})`

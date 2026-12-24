@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="login">
       <div className="stack" style={{ alignItems: "center", gap: 22, width: "100%" }}>
-        <Brand name="Coder thích chơi đàn" href={env.webUrl} />
+        <Brand name="Coder thich choi dan" href={env.webUrl} />
         <div className="card login__card">
           <div>
             <h1>Sign in</h1>

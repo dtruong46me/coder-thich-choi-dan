@@ -221,7 +221,7 @@ export async function listTags(): Promise<{ tag: string; count: number }[]> {
 
 export const DEFAULT_SETTINGS: Settings = {
   site: {
-    name: "Coder thích chơi đàn",
+    name: "Coder thich choi dan",
     tagline: "",
     description: "",
     domain: "",

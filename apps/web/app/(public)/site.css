@@ -972,6 +972,9 @@
 }
 
 /* ------------------------------------------------------------- article */
+.copy-link { position: relative; }
+.copy-link span { position: absolute; }
+.copy-link span:not(:empty) { top: calc(100% + 6px); right: 0; padding: 3px 9px; border-radius: 7px; background: var(--sf3); color: var(--ink); font: 500 12px var(--sans); white-space: nowrap; }
 .reading-progress {
   position: fixed;
   left: 0;
@@ -1011,6 +1014,10 @@
 .site-crumbs {
   padding-top: 24px;
 }
+.back-link { display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; padding: 6px 12px 6px 8px; margin-left: -8px; border-radius: var(--r-pill); font: 500 14px var(--sans); color: var(--mu); transition: color 0.15s, background 0.15s; }
+.back-link svg { transition: translate 0.15s; }
+.back-link:hover { color: var(--ink); background: var(--sf2); }
+.back-link:hover svg { translate: -3px 0; }
 .crumbs__item {
   display: inline-flex;
   align-items: baseline;
@@ -1069,17 +1076,6 @@
 }
 .article .prose {
   margin-top: 34px;
-}
-.article__actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 52px;
-  padding: 18px 0;
-  border-top: 1px solid var(--ln);
-  border-bottom: 1px solid var(--ln);
 }
 .like-btn {
   display: inline-flex;
@@ -1499,4 +1495,30 @@ a.diary-list__row:focus-visible .diary-list__title {
   .site-header .brand > span:last-child { white-space: normal; line-height: 1.15; text-wrap: balance; }
   .header-tools { gap: 2px; }
   .header-tools .icon-btn, .header-tools .search-btn { width: 36px; }
+}
+
+/* ---- page scrollbar: a guitar neck. The track is a string over frets, the thumb slides along it. */
+@media (any-pointer: fine) and (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    :root::-webkit-scrollbar { width: 16px; }
+    :root::-webkit-scrollbar-button { display: none; }
+    :root::-webkit-scrollbar-track {
+      background:
+        linear-gradient(90deg, transparent 7.5px, color-mix(in srgb, var(--gd) 60%, transparent) 7.5px 8.5px, transparent 8.5px),
+        repeating-linear-gradient(180deg, transparent 0 62px, var(--ln2) 62px 64px),
+        var(--bg-elev);
+      border-left: 1px solid var(--ln);
+    }
+    :root::-webkit-scrollbar-thumb {
+      min-height: 56px;
+      border: 4px solid transparent;
+      border-radius: 16px;
+      background: linear-gradient(180deg, var(--ac), var(--gd)) padding-box;
+    }
+    :root::-webkit-scrollbar-thumb:hover { border-width: 3px; }
+    :root::-webkit-scrollbar-thumb:active { background: var(--ac) padding-box; }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    :root { scrollbar-color: var(--ac) var(--bg-elev); }
+  }
 }

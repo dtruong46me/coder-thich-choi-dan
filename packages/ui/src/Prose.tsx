@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Run } from "@ctcd/core/inline";
 import { highlight, parseMarkdown, type Block, type Tone } from "@ctcd/core/markdown";
 import { CopyCode } from "./CopyCode";
@@ -10,6 +11,8 @@ import { PanelView } from "./Panel";
 import { TabView } from "./TabView";
 
 export const CALLOUT_ICON: Record<Tone, IconName> = { note: "info", tip: "bulb", important: "comment", warning: "alert", caution: "alert" };
+
+export const pictureWidth = (width?: number | null) => (width ? ({ "--w": `${width}%` } as CSSProperties) : undefined);
 
 /** Renders a post body written in Markdown (see packages/core/src/markdown.ts). */
 export function Prose({ markdown, blocks, compact = false }: { markdown?: string; blocks?: Block[]; compact?: boolean }) {
@@ -67,7 +70,7 @@ export function BlockView({ block: b }: { block: Block }) {
       );
     case "image":
       return (
-        <figure>
+        <figure className="pic" data-align={b.align} style={pictureWidth(b.width)}>
           <img src={b.src} alt={b.alt} loading="lazy" />
           {b.caption && <figcaption>{b.caption}</figcaption>}
         </figure>

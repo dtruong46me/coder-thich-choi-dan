@@ -102,6 +102,10 @@ export default async function PostPage({ params }: { params: Params }) {
           <article className="article" id="article">
             <ArticleContent title={post.title} subtitle={post.excerpt} date={source?.date || post.publishedAt}
               author={source?.author || profile.handle || profile.author} markdown={markdown} parsed={blocks} cover={post.cover}
+              actions={<>
+                {canEdit && <a href={`${env.adminUrl}/posts/${post.id}`} className="icon-btn" aria-label="Edit post" title="Edit post"><Icon name="pencil" size={17} /></a>}
+                <CopyLinkButton />
+              </>}
               collection={post.collection && <Link href={collectionHref(post.collection)}>{post.collection.name}</Link>} />
 
             {post.tags.length > 0 && (
@@ -111,17 +115,6 @@ export default async function PostPage({ params }: { params: Params }) {
                 ))}
               </div>
             )}
-
-            <div className="article__actions">
-              <div className="row">
-                {canEdit && (
-                  <a href={`${env.adminUrl}/posts/${post.id}`} className="btn">
-                    <Icon name="pencil" /> Edit
-                  </a>
-                )}
-                <CopyLinkButton />
-              </div>
-            </div>
 
             <Suspense fallback={null}>
               <OlderPost publishedAt={post.publishedAt} cached={older} />

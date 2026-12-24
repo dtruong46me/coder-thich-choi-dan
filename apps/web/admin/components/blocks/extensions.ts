@@ -131,7 +131,7 @@ export const buildExtensions = (onEditImage: (pos: number, image: ImageFields) =
   block("panel", { attrs: { variant: "steps", caption: "", groups: [] }, view: PanelEditView }),
   block("diagram", { attrs: { format: "mermaid", source: "" }, view: DiagramView }),
   block("embed", { attrs: { url: "", title: "" }, view: EmbedView }),
-  block("figure", { attrs: { src: "", alt: "", caption: "" }, view: FigureView }).extend({
+  block("figure", { attrs: { src: "", alt: "", caption: "", width: null, align: null }, view: FigureView }).extend({
     addOptions: () => ({ onEdit: onEditImage }),
     parseHTML: () => [
       { tag: 'div[data-block="figure"]' },

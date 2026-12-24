@@ -175,7 +175,7 @@ JOIN posts p ON p.slug = c.post_slug;
 
 -- the author's reply to minh.tran
 INSERT INTO comments (post_id, parent_id, author_name, is_author, body, status, created_at)
-SELECT c.post_id, c.id, 'Đình Trường', true,
+SELECT c.post_id, c.id, 'Dinh Truong', true,
        'Cảm ơn bạn. Phần sau mình sẽ nói về trait bằng ví dụ dịch giọng.', 'approved', '2026-11-19 07:00+07'
 FROM comments c WHERE c.author_name = 'minh.tran';
 
@@ -187,9 +187,9 @@ WHERE p.slug = 'hoc-rust-qua-nhung-ban-nhac';
 -- ---------------------------------------------------------------- settings
 INSERT INTO settings (key, value) VALUES
 ('site', $json${
-  "name": "Coder thích chơi đàn",
+  "name": "Coder thich choi dan",
   "tagline": "",
-  "description": "Đình Trường's notebook on machine learning, Rust and learning fingerstyle guitar. Written slowly, edited often.",
+  "description": "Dinh Truong's notebook on machine learning, Rust and learning fingerstyle guitar. Written slowly, edited often.",
   "domain": "coderthichchoidan.dev",
   "defaultLang": "en",
   "defaultTheme": "dark",
@@ -197,8 +197,8 @@ INSERT INTO settings (key, value) VALUES
   "featuredCollection": "ml-from-scratch"
 }$json$),
 ('profile', $json${
-  "author": "Đình Trường",
-  "fullName": "Phan Đình Trường",
+  "author": "Dinh Truong",
+  "fullName": "Phan Dinh Truong",
   "handle": "@Dinh Truong",
   "email": "hello@coderthichchoidan.dev",
   "links": [

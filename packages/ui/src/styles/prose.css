@@ -87,6 +87,13 @@
   border-radius: var(--r-lg);
   background: var(--sf2);
 }
+/* Small sizes stay readable on phones. */
+.prose figure.pic {
+  width: max(var(--w, 100%), min(100%, 220px));
+  margin-inline: auto;
+}
+.prose figure.pic[data-align="left"] { margin-left: 0; }
+.prose figure.pic[data-align="right"] { margin-right: 0; }
 .prose figcaption {
   font: 13px var(--sans);
   color: var(--mu);
@@ -340,7 +347,9 @@ rt { font: 500 0.5em/1.3 var(--sans); color: var(--mu); user-select: none; }
 .pn-bars li > i { grid-column: 1 / -1; height: 10px; }
 .pn-bars li > i > i { display: block; height: 100%; min-width: 2px; background: var(--ch1); border-radius: 0 4px 4px 0; }
 
-.entry-title { font: 500 clamp(30px, 4vw, 56px) / 1.08 var(--serif); overflow-wrap: anywhere; }
+.entry-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.entry-actions { display: flex; gap: 6px; flex: none; padding-top: 4px; }
+.entry-title { min-width: 0; font: 500 clamp(30px, 4vw, 56px) / 1.08 var(--serif); overflow-wrap: anywhere; }
 .entry-subtitle { margin: 14px 0; color: var(--mu); font: 400 1.15rem / 1.6 var(--serif); }
 .entry-meta { margin: 14px 0 24px; display: flex; flex-wrap: wrap; gap: 8px 14px; }
 .entry-cover { margin: 0 0 24px; }

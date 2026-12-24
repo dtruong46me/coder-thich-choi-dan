@@ -386,7 +386,7 @@ export function Editor({
     }
     const before = draft.bodyMd.slice(0, image.start);
     const after = draft.bodyMd.slice(image.end);
-    const block = imageMarkdown(fields);
+    const block = imageMarkdown({ ...image.existing, ...fields }); // keeps size and alignment
     const prefix = image.existing ? before : before.replace(/\n*$/, "") + "\n\n";
     const suffix = image.existing ? after : "\n\n" + after.replace(/^\n*/, "");
     updateSource(prefix + block + suffix);
