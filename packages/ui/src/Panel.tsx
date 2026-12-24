@@ -1,11 +1,14 @@
 import { parseInline, safeUrl } from "@ctcd/core/inline";
-import { amount, PANEL_COLORS, type Panel, type PanelGroup, type PanelRow } from "@ctcd/core/panels";
+import { amount, PANEL_COLORS, PANEL_ICONS, type Panel, type PanelGroup, type PanelRow } from "@ctcd/core/panels";
+import { Icon, type IconName } from "./Icon";
 import { Inline } from "./Inline";
 import { TabView } from "./TabView";
 
 const Text = ({ md }: { md: string }) => <Inline runs={parseInline(md)} />;
 const plain = (md: string) => parseInline(md).map((r) => r.text).join("");
 const colorOf = (name: string, fallback: string) => ((PANEL_COLORS as readonly string[]).includes(name) ? name : fallback);
+
+const iconOf = (name: string): IconName => (PANEL_ICONS as readonly string[]).includes(name) ? (name as (typeof PANEL_ICONS)[number]) : "star";
 
 type TreeNode = { row: PanelRow; children: TreeNode[] };
 function toTree(rows: PanelRow[]): TreeNode[] {
@@ -102,6 +105,35 @@ function Group({ variant, caption, rows }: { variant: Panel["variant"]; caption:
           ))}
         </ol>
       );
+    case "roadmap":
+      return (
+        <ol className="pn-roadmap">
+          {rows.map(({ cells: [title, note] }, i) => (
+            <li key={i}><span>{i + 1}</span><div><b><Text md={title} /></b>{note && <p><Text md={note} /></p>}</div></li>
+          ))}
+        </ol>
+      );
+    case "icons":
+    case "tiles":
+      return (
+        <ul className="pn-icons">
+          {rows.map(({ cells: [icon, title, note, details, color] }, i) => (
+            <li key={i}>
+              <span className={`${variant === "tiles" ? "pn-badge pn-tile" : "pn-icon"} pn-badge--${colorOf(color, "blue")}`}><Icon name={iconOf(icon)} size={variant === "tiles" ? 21 : 24} /></span>
+              <div><b><Text md={title} /></b>{note && <p><Text md={note} /></p>}{details && <small><Text md={details} /></small>}</div>
+            </li>
+          ))}
+        </ul>
+      );
+    case "rows": {
+      const [left, right = ""] = caption.split("|");
+      return (
+        <table className="pn-table">
+          {caption && <thead><tr><th scope="col"><Text md={left.trim()} /></th><th scope="col"><Text md={right.trim()} /></th></tr></thead>}
+          <tbody>{rows.map(({ cells }, i) => <tr key={i}><td><Text md={cells[0]} /></td><td><Text md={cells[1]} /></td></tr>)}</tbody>
+        </table>
+      );
+    }
     case "levels":
       return (
         <ul className="pn-box pn-levels">

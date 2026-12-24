@@ -87,6 +87,19 @@ A \| B | 7h
 Japanese | 2h
 \`\`\`
 
+\`\`\`block:icons
+book | Lorem | Ipsum | A · B | green
+music | Lorem
+\`\`\`
+
+\`\`\`block:rows Lorem | Ipsum
+A | B
+\`\`\`
+
+\`\`\`block:roadmap
+Lorem | Ipsum
+\`\`\`
+
 \`\`\`block:tree
 Root | note
   Child

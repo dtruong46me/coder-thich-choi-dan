@@ -5,7 +5,7 @@ import { useId, useRef, useState } from "react";
 import { embedFrame } from "@ctcd/core/embed";
 import type { ImageAlign, ImageWidth } from "@ctcd/core/image-markdown";
 import { TONES, type Block, type Tone } from "@ctcd/core/markdown";
-import { PANEL_COLORS, PANELS, type Panel, type PanelGroup, type PanelRow } from "@ctcd/core/panels";
+import { PANEL_ICONS, type PanelField, PANEL_COLORS, PANELS, type Panel, type PanelGroup, type PanelRow } from "@ctcd/core/panels";
 import { Icon } from "@ctcd/ui/Icon";
 import { useFeedback } from "@ctcd/ui/feedback";
 import { BlockView, CALLOUT_ICON, pictureWidth } from "@ctcd/ui/Prose";
@@ -170,6 +170,29 @@ export function EmbedView(props: NodeViewProps) {
   );
 }
 
+function IconPicker({ value, label, onPick }: { value: string; label: string; onPick: (name: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const current = (PANEL_ICONS as readonly string[]).includes(value) ? value as (typeof PANEL_ICONS)[number] : "star";
+  const close = () => { setOpen(false); button.current?.focus(); };
+  return (
+    <>
+      <button ref={button} type="button" className="input bk-icon" aria-label={label} title="Choose an icon" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name={current} size={19} /><Icon name="chevronDown" size={13} />
+      </button>
+      {open && (
+        <Popover className="bk-icons" role="dialog" aria-label="Icons" anchor={() => button.current!.getBoundingClientRect()} onClose={() => setOpen(false)}>
+          {PANEL_ICONS.map((name) => (
+            <button key={name} type="button" title={name} aria-label={name} aria-pressed={name === current} autoFocus={name === current} onClick={() => { onPick(name); close(); }}>
+              <Icon name={name} size={20} />
+            </button>
+          ))}
+        </Popover>
+      )}
+    </>
+  );
+}
+
 export function PanelEditView(props: NodeViewProps) {
   const panel = props.node.attrs as Panel;
   const spec = PANELS[panel.variant];
@@ -186,7 +209,7 @@ export function PanelEditView(props: NodeViewProps) {
   const setCell = (g: number, r: number, c: number, value: string) =>
     setRows(g, (rows) => rows.map((row, i) => (i === r ? { ...row, cells: row.cells.map((cell, j) => (j === c ? value : cell)) } : row)));
   const addRow = (g: number, after: number) =>
-    setRows(g, (rows) => rows.toSpliced(after + 1, 0, { depth: rows[after]?.depth ?? 0, cells: spec.fields.map(() => "") }));
+    setRows(g, (rows) => rows.toSpliced(after + 1, 0, { depth: rows[after]?.depth ?? 0, cells: spec.fields.map((field: PanelField, c) => (field.kind === "icon" || field.kind === "color" ? rows[after]?.cells[c] ?? "" : "")) }));
   const move = (g: number, r: number, step: -1 | 1) =>
     setRows(g, (rows) => (rows[r + step] ? rows.with(r, rows[r + step]).with(r + step, rows[r]) : rows));
 
@@ -228,11 +251,12 @@ export function PanelEditView(props: NodeViewProps) {
                   const label = `${field.label}, row ${r + 1}`;
                   if (kind === "color") {
                     return (
-                      <select key={field.key} className="input" aria-label={label} value={row.cells[c] || "accent"} onChange={(e) => setCell(g, r, c, e.target.value)}>
+                      <select key={field.key} className="input" aria-label={label} value={row.cells[c] || (panel.variant === "steps" ? "accent" : "blue")} onChange={(e) => setCell(g, r, c, e.target.value)}>
                         {PANEL_COLORS.map((color) => <option key={color}>{color}</option>)}
                       </select>
                     );
                   }
+                  if (kind === "icon") return <IconPicker key={field.key} label={label} value={row.cells[c]} onPick={(v) => setCell(g, r, c, v)} />;
                   const input = (
                     <Field key={field.key} value={row.cells[c]} onValue={(v) => setCell(g, r, c, v)} className="input" placeholder={field.label} aria-label={label}
                       onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); addRow(g, r); } }} />

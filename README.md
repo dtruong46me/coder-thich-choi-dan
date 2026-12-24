@@ -135,8 +135,9 @@ của bài đã đăng có hiệu lực khi lưu. Xem [cách bật upload ảnh]
 
 - Cỡ và căn ảnh: `![mô tả](url "chú thích"){width=50% align=left}`. Cỡ 25%, 50%, 75%; căn left hoặc right, bỏ trống là giữa.
 - Màu chữ: red, orange, gold, green, blue, purple, gray. Màu nền (`bg-`): blue, green, pink, purple. Nền vàng dùng `==`.
-- Khối trực quan: ` ```block:<loại> `, mỗi dòng một mục, các cột cách nhau bằng `|`. Loại: `tree`, `steps`, `levels`,
+- Khối trực quan: ` ```block:<loại> `, mỗi dòng một mục, các cột cách nhau bằng `|`. Loại: `tree`, `steps`, `roadmap`, `icons`, `tiles`, `rows`, `levels`,
   `numbers`, `stats`, `cards`, `media`, `donut`, `bars`. Trong `tree`, thụt dòng là cấp con. `# Tên` tạo tab.
+  `icons` và `tiles`: `icon | tiêu đề | mô tả | chữ nhỏ | màu`, tên icon có trong `PANEL_ICONS` (`packages/core/src/panels.ts`).
 
 `npm test` kiểm tra Markdown không đổi khi đi qua editor.
 
