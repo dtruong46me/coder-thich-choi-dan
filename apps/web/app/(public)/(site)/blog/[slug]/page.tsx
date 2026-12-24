@@ -12,7 +12,7 @@ import { ArticleContent } from "@ctcd/ui/ArticleContent";
 import { readSource } from "@ctcd/core/post-source";
 import { collectionHref } from "@/components/CollectionIcon";
 import { IntentLink } from "@/components/IntentLink";
-import { CopyLinkButton } from "@/components/PostActions";
+import { PostActions } from "@/components/PostActions";
 import { Tag } from "@/components/PostList";
 import { ReadingProgress, Toc, TocMenu } from "@/components/Reading";
 import { getArticle, getLockedDiaryEntry, getOlderPost, getPost, getSettings } from "@/lib/data";
@@ -102,10 +102,7 @@ export default async function PostPage({ params }: { params: Params }) {
             <ArticleContent title={post.title} subtitle={post.excerpt} date={source?.date || post.publishedAt}
               author={source?.author || profile.handle || profile.author} markdown={markdown} parsed={blocks} cover={post.cover}
               toc={toc.length > 0 && <TocMenu items={toc} />}
-              actions={<>
-                {canEdit && <a href={`${env.adminUrl}/posts/${post.id}`} className="icon-btn" aria-label="Edit post" title="Edit post"><Icon name="pencil" size={17} /></a>}
-                <CopyLinkButton />
-              </>}
+              actions={<PostActions editHref={canEdit ? `${env.adminUrl}/posts/${post.id}` : undefined} />}
               collection={post.collection && <Link href={collectionHref(post.collection)}>{post.collection.name}</Link>} />
 
             {post.tags.length > 0 && (
