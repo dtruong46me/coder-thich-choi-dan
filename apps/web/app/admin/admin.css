@@ -429,19 +429,17 @@ body {
   flex-wrap: wrap;
   margin: -28px calc(-1 * clamp(16px, 3.2vw, 44px)) 20px;
   padding: 14px clamp(16px, 3.2vw, 44px);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(10px);
+  background: var(--bg);
   border-bottom: 1px solid var(--ln);
 }
-/* Two rows: where the post stands, then the title with the buttons. On scroll the first row leaves and the second stays,
-   so Post is always in reach. The save state keeps its room, so the collection after it never moves. */
-.shell { --nav: 0px; --head-1: 56px; --head-2: 66px; --head-stuck: calc(var(--nav) + var(--head-2)); }
+.editor-title { margin-bottom: 20px; }
+/* One line. The save state keeps its room, so the collection after it never moves. */
+.shell { --nav: 0px; --head: 63px; --head-stuck: calc(var(--nav) + var(--head)); }
 @media (max-width: 1100px) { .shell { --nav: 58px; } }
 @media (min-width: 741px) {
-  .editor-head { display: grid; grid-template: var(--head-1) var(--head-2) / minmax(0, 1fr) auto; top: calc(var(--nav) - var(--head-1)); gap: 0 12px; padding-block: 0; margin-bottom: 8px; border-bottom: 0; background: var(--bg); backdrop-filter: none; }
-  .editor-title { padding-top: 5px; }
-  .editor-head:has(.save-state--error) { top: var(--nav); } /* a failed save must be seen */
-  .editor-head > .row { grid-column: 1 / -1; align-self: stretch; margin-inline: calc(-1 * clamp(16px, 3.2vw, 44px)); padding-inline: clamp(16px, 3.2vw, 44px); border-bottom: 1px solid var(--ln); }
+  .editor-head { top: var(--nav); height: var(--head); flex-wrap: nowrap; padding-block: 0; }
+  .editor-head > .row { flex: 1; }
+  .editor-head > .post-actions { flex: none; }
   .editor-head .badge { flex: none; }
   .editor-save { flex: none; min-width: 112px; max-width: 220px; }
 }
@@ -468,7 +466,7 @@ body {
   color: var(--bad);
 }
 /* Post settings: a panel beside the text, or over the page when there is no room. */
-.editor-grid { --panel-top: var(--head-stuck); display: grid; gap: 20px; align-items: start; }
+.editor-grid { --panel-top: calc(var(--head-stuck) + 12px); display: grid; gap: 20px; align-items: start; }
 .editor-scrim { display: none; }
 .editor-side { border: 1px solid var(--ln); border-radius: var(--r-lg); background: var(--sf); }
 .editor-side__head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 4px; min-height: 47px; padding: 4px 8px; border-bottom: 1px solid var(--ln); background: var(--sf); font-size: 13.5px; }
@@ -1370,8 +1368,6 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   .editor-head, .topbar { position: static; }
 }
 
-/* Keep viewport-positioned menus anchored below the split button when sticky. */
-.editor-head:has([aria-expanded="true"]) { backdrop-filter: none; background: var(--bg); }
 /* Posts: the title leads, one quiet line of details below it, the rest in fixed columns. */
 .posts-table { table-layout: fixed; }
 .posts-table th:nth-child(2) { width: 122px; }

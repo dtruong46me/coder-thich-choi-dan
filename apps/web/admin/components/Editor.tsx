@@ -531,7 +531,6 @@ export function Editor({
             <Icon name="chevronDown" size={14} />
           </div>
         </div>
-        <h1 className="editor-title">{isNew ? "New post" : "Edit post"}</h1>
         <div className="row-wrap post-actions">
           {!isNew && (
             <a href={`${webUrl}/blog/${draft.slug}`} target="_blank" rel="noopener" className="btn btn--sm open-post" aria-label="Open on site">
@@ -618,6 +617,7 @@ export function Editor({
       {creating === "type" && <TypeDialog onClose={() => setCreating(null)}
         onSaved={(name) => { setTypes((all) => [...all, name].sort()); set("type", name); setCreating(null); }} />}
       {image && <ImageDialog request={image} onClose={() => setImage(null)} onInsert={insertImage} />}
+      <h1 className="editor-title">{isNew ? "New post" : "Edit post"}</h1>
       <div className="editor-grid" data-panel={panel === undefined ? undefined : panel ? "open" : "closed"}>
         {/* ------------------------------------------------ writing area */}
         <div className="stack" style={{ gap: 14 }}>
