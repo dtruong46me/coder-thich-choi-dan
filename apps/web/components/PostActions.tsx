@@ -40,7 +40,7 @@ export function PostActions({ editHref }: { editHref?: string }) {
         <CopyLinkButton />
       </div>
       <div className="post-actions__more">
-        <Menu trigger={(props) => <button type="button" className="icon-btn" aria-label="Post actions" title="Post actions" {...props}><Icon name="more" size={18} /></button>}>
+        <Menu trigger={(props) => <button type="button" className="icon-btn" aria-label="Post actions" title="Post actions" {...props}><Icon name="moreVertical" size={18} /></button>}>
           {(close) => <>
             <a role="menuitem" className="menu-item" href={editHref}><Icon name="pencil" size={16} /> Edit post</a>
             <button type="button" role="menuitem" className="menu-item" onClick={async () => { if (await copy()) setTimeout(close, 900); }}>
