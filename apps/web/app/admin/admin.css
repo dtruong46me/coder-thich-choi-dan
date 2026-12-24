@@ -242,7 +242,7 @@ body {
   flex-wrap: wrap;
   margin-bottom: 24px;
 }
-.page-header h1 {
+.page-header h1, .editor-title {
   font: 500 34px/1.1 var(--serif);
   letter-spacing: -0.02em;
 }
@@ -438,12 +438,23 @@ body {
     top: 58px;
   }
 }
-/* Where the post is filed. Reads as a path after the back arrow; opens the list of collections. */
-.head-collection { position: relative; display: flex; align-items: center; min-width: 0; border-radius: var(--r-sm); color: var(--ink2); }
+.editor-title { margin-bottom: 20px; }
+/* One line. The save state keeps its room, so the collection after it never moves. */
+@media (min-width: 741px) {
+  .editor-head { flex-wrap: nowrap; }
+  .editor-head > .row { flex: 1; }
+  .editor-head > .post-actions { flex: none; }
+  .editor-head .badge { flex: none; }
+  .editor-save { flex: none; min-width: 112px; max-width: 220px; }
+}
+@media (max-width: 1280px) { .post-actions .open-post span { display: none; } }
+/* Where the post is filed: opens the list of collections. Same width for every name; a long one fades out. */
+.head-collection { position: relative; flex: 0 1 220px; display: flex; align-items: center; min-width: 0; border-radius: var(--r-sm); color: var(--ink2); }
 .head-collection:hover { background: var(--sf2); }
 .head-collection > svg { position: absolute; left: 9px; color: var(--mu); pointer-events: none; }
 .head-collection > svg:last-child { left: auto; right: 8px; }
-.head-collection__select { min-width: 0; max-width: 280px; height: 34px; padding: 0 28px 0 32px; appearance: none; border: 0; border-radius: inherit; background: none; color: inherit; font: 500 14px var(--sans); text-overflow: ellipsis; overflow: clip; overflow-clip-margin: content-box; cursor: pointer; }
+.head-collection__select { min-width: 0; width: 100%; height: 34px; padding: 0 28px 0 32px; appearance: none; border: 0; border-radius: inherit; background: none; color: inherit; font: 500 14px var(--sans); white-space: nowrap; overflow: clip; overflow-clip-margin: content-box; mask-image: linear-gradient(to right, #000 calc(100% - 52px), transparent calc(100% - 28px)); cursor: pointer; }
+.head-collection:has(:focus-visible) { outline: 2px solid var(--ac); }
 .head-collection__select::picker-icon { display: none; } /* has its own arrow */
 .head-collection__select:disabled { cursor: default; }
 .save-state {
@@ -510,7 +521,7 @@ body {
 .title-input::placeholder {
   color: var(--ln2);
 }
-.mobile-editor-title, .publish-short { display: none; }
+.publish-short { display: none; }
 .format-tools { display: flex; gap: 2px; }
 .md-editor {
   container-type: inline-size;
@@ -1295,7 +1306,8 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   .shell:has(.editor-head) { grid-template-rows: 1fr; }
   .shell:has(.editor-head) .topbar, .publish-full { display: none; }
   .head-collection { display: none; } /* no room: it is first in the settings panel */
-  .mobile-editor-title, .publish-short { display: inline; }
+  .publish-short { display: inline; }
+  .editor-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* no room: screen readers only */
   .editor-head {
     top: 0;
     margin-inline: -12px;
@@ -1572,6 +1584,12 @@ body:has(.library-dialog[open]) { overflow: hidden; }
 .bk-row { display: flex; gap: 6px; align-items: start; }
 .bk-row__cells { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 6px; }
 .bk-row .input { min-width: 0; width: 100%; padding: 7px 10px; font-size: 13.5px; }
+.bk-icon { display: flex; align-items: center; justify-content: space-between; color: var(--ink2); }
+.bk-icon svg:last-child { color: var(--mu); }
+.bk-menu.bk-icons { width: 316px; display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 2px; overflow-y: auto; }
+.bk-icons button { height: 40px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink2); display: grid; place-items: center; }
+.bk-icons button:hover { background: var(--sf3); color: var(--ink); }
+.bk-icons button[aria-pressed="true"] { background: var(--acs); color: var(--ac); }
 .bk-row__tools { display: flex; }
 .bk-row__tools button { width: 26px; height: 34px; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--mu); display: grid; place-items: center; }
 .bk-row__tools button:hover:enabled { background: var(--sf3); color: var(--ink); }

@@ -510,14 +510,13 @@ export function Editor({
           <AdminLink href="/admin/posts" className="icon-btn icon-btn--ghost" aria-label="Back to posts">
             <Icon name="arrowLeft" />
           </AdminLink>
-          <h1 className="mobile-editor-title sr-only">{isNew ? "New post" : "Edit post"}</h1>
-          <div className="head-collection">
-            <Icon name="folder" size={16} />
-            {collectionSelect("head-coll", "No collection", { className: "head-collection__select", "aria-label": "Collection of this post", title: "Change collection" })}
-            <Icon name="chevronDown" size={14} />
-          </div>
           <StatusBadge status={status} />
           <div className="editor-save" aria-live="polite"><SaveIndicator state={state} isNew={isNew} error={error} /></div>
+          <div className="head-collection">
+            <Icon name="folder" size={16} />
+            {collectionSelect("head-coll", "No collection", { className: "head-collection__select", "aria-label": "Collection of this post", title: collections.find((c) => c.id === draft.collectionId)?.name ?? "Choose a collection" })}
+            <Icon name="chevronDown" size={14} />
+          </div>
         </div>
         <div className="row-wrap post-actions">
           {!isNew && (
@@ -605,6 +604,7 @@ export function Editor({
       {creating === "type" && <TypeDialog onClose={() => setCreating(null)}
         onSaved={(name) => { setTypes((all) => [...all, name].sort()); set("type", name); setCreating(null); }} />}
       {image && <ImageDialog request={image} onClose={() => setImage(null)} onInsert={insertImage} />}
+      <h1 className="editor-title">{isNew ? "New post" : "Edit post"}</h1>
       <div className="editor-grid" data-panel={panel === undefined ? undefined : panel ? "open" : "closed"}>
         {/* ------------------------------------------------ writing area */}
         <div className="stack" style={{ gap: 14 }}>

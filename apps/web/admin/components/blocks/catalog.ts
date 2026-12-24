@@ -21,16 +21,21 @@ const empty = text("");
 const item = (type: string): DocNode => ({ type, content: [empty] });
 const row = (type: string): DocNode => ({ type: "tableRow", content: [item(type), item(type), item(type)] });
 
+const LONG = "Lorem ipsum dolor sit amet, consectetur adipiscing elit.";
 const SAMPLE: Record<PanelVariant, string[][]> = {
-  tree: [["Topic", ""], ["First idea", ""], ["Second idea", ""], ["Third idea", ""]],
-  steps: [["First step", "What to do", "accent"], ["Second step", "", "gold"], ["Third step", "", "blue"]],
-  levels: [["L0", "Concept", "Understand the problem"], ["L1", "Prototype", "Runs locally"]],
-  numbers: [["First point", "Why it matters"], ["Second point", ""]],
-  stats: [["Sleep", "7–8h", "Every night"], ["Practice", "2", "Sessions a week"]],
-  cards: [["First card", "Short description", "", ""], ["Second card", "", "", ""]],
-  media: [["Piano", "Friday evenings", "", ""], ["Guitar", "", "", ""]],
-  donut: [["Japanese", "9h"], ["Project", "7h"], ["Music", "2h"]],
-  bars: [["Rust", "12"], ["Python", "8"], ["TypeScript", "5"]],
+  tree: [["Lorem", ""], ["Ipsum", ""], ["Dolor", ""], ["Sit amet", ""]],
+  steps: [["Lorem ipsum", LONG, "accent"], ["Dolor sit", "", "gold"], ["Amet elit", "", "blue"]],
+  roadmap: [["Lorem ipsum", LONG], ["Dolor sit amet", "Sed do eiusmod tempor incididunt ut labore."], ["Consectetur", "Ut enim ad minim veniam."]],
+  icons: [["book", "Lorem ipsum", LONG, "Dolor · Sit amet", "green"], ["health", "Dolor sit amet", "Sed do eiusmod tempor incididunt ut labore.", "Elit · Sed do", "green"], ["music", "Consectetur", "Ut enim ad minim veniam.", "", "purple"]],
+  tiles: [["database", "Lorem ipsum", LONG, "Dolor · Sit amet", "blue"], ["mic", "Dolor sit amet", "Sed do eiusmod tempor incididunt ut labore.", "Elit · Sed do", "blue"], ["brain", "Consectetur", "Ut enim ad minim veniam.", "", "blue"]],
+  rows: [["Lorem", "Dolor sit amet"], ["Ipsum", "Consectetur adipiscing elit"], ["Dolor", "Sed do eiusmod tempor"]],
+  levels: [["L0", "Lorem ipsum", "Dolor sit amet"], ["L1", "Consectetur", "Adipiscing elit"]],
+  numbers: [["Lorem ipsum", "Dolor sit amet"], ["Consectetur", "Adipiscing elit"]],
+  stats: [["Lorem ipsum", "150–200", ""], ["Dolor sit", "100+", ""], ["Consectetur", "25", ""], ["Adipiscing", "12+", ""]],
+  cards: [["Lorem ipsum", "Dolor sit amet", "", ""], ["Consectetur", "Adipiscing elit", "", ""]],
+  media: [["Lorem ipsum", "Dolor sit amet", "", ""], ["Consectetur", "Adipiscing elit", "", ""]],
+  donut: [["Lorem", "9"], ["Ipsum", "7"], ["Dolor", "2"]],
+  bars: [["Lorem", "12"], ["Ipsum", "8"], ["Dolor", "5"]],
 };
 
 const panel = (variant: PanelVariant, icon: IconName, section: BlockItem["section"], words: string): BlockItem => ({
@@ -41,18 +46,18 @@ const panel = (variant: PanelVariant, icon: IconName, section: BlockItem["sectio
   words,
   node: {
     type: "panel",
-    attrs: { variant, caption: "", groups: [{ label: "", rows: SAMPLE[variant].map((cells, i) => ({ depth: variant === "tree" && i > 0 ? 1 : 0, cells })) }] },
+    attrs: { variant, caption: variant === "rows" ? "Lorem | Ipsum" : "", groups: [{ label: "", rows: SAMPLE[variant].map((cells, i) => ({ depth: variant === "tree" && i > 0 ? 1 : 0, cells })) }] },
   },
 });
 
 export const MERMAID_SAMPLES: Record<string, string> = {
-  Flowchart: "flowchart LR\n  A[Start] --> B{Ready?}\n  B -- Yes --> C[Publish]\n  B -- No --> A",
-  Sequence: "sequenceDiagram\n  Reader->>Site: Open post\n  Site-->>Reader: Article",
-  "Mind map": "mindmap\n  root((Topic))\n    Idea one\n      Detail\n    Idea two",
-  Timeline: "timeline\n  title My year\n  Spring : Learn Rust\n  Summer : Ship project",
-  Gantt: "gantt\n  dateFormat YYYY-MM-DD\n  section Plan\n  Research :a, 2027-01-01, 14d\n  Build :after a, 30d",
-  "Database (ER)": "erDiagram\n  POST ||--o{ COMMENT : has\n  POST }o--|| COLLECTION : in",
-  "State machine": "stateDiagram-v2\n  [*] --> Draft\n  Draft --> Published\n  Published --> [*]",
+  Flowchart: "flowchart LR\n  A[Lorem] --> B{Ipsum?}\n  B -- Dolor --> C[Sit amet]\n  B -- Elit --> A",
+  Sequence: "sequenceDiagram\n  Lorem->>Ipsum: Dolor sit\n  Ipsum-->>Lorem: Amet",
+  "Mind map": "mindmap\n  root((Lorem))\n    Ipsum\n      Dolor\n    Sit amet",
+  Timeline: "timeline\n  title Lorem ipsum\n  Dolor : Sit amet\n  Elit : Consectetur",
+  Gantt: "gantt\n  dateFormat YYYY-MM-DD\n  section Lorem\n  Ipsum :a, 2027-01-01, 14d\n  Dolor :after a, 30d",
+  "Database (ER)": "erDiagram\n  LOREM ||--o{ IPSUM : dolor\n  LOREM }o--|| AMET : sit",
+  "State machine": "stateDiagram-v2\n  [*] --> Lorem\n  Lorem --> Ipsum\n  Ipsum --> [*]",
 };
 
 const heading = (n: number, level: 2 | 3 | 4): BlockItem => ({
@@ -77,6 +82,10 @@ export const BLOCKS: BlockItem[] = [
   { id: "mermaid", label: "Mermaid diagram", icon: "graph", section: "Diagrams & charts", words: "flowchart sequence mindmap gantt timeline sơ đồ luồng tư duy", node: { type: "diagram", attrs: { format: "mermaid", source: MERMAID_SAMPLES.Flowchart } } },
   panel("tree", "tree", "Diagrams & charts", "org hierarchy sơ đồ cây từ vựng"),
   panel("steps", "steps", "Diagrams & charts", "stepper process quy trình các bước"),
+  panel("roadmap", "steps", "Diagrams & charts", "timeline plan lộ trình kế hoạch tháng"),
+  panel("icons", "health", "Diagrams & charts", "list biểu tượng danh sách mục tiêu"),
+  panel("tiles", "database", "Diagrams & charts", "project list biểu tượng dự án danh sách"),
+  panel("rows", "table", "Diagrams & charts", "bảng hai cột kỹ năng"),
   panel("levels", "dashboard", "Diagrams & charts", "roadmap cấp độ mức"),
   panel("numbers", "ordered", "Diagrams & charts", "highlight 01 02 danh sách nổi bật"),
   panel("stats", "chart", "Diagrams & charts", "metric number chỉ số thống kê"),
@@ -87,7 +96,7 @@ export const BLOCKS: BlockItem[] = [
   { id: "embed", label: "Embed a URL…", icon: "external", section: "Advanced blocks", words: "youtube spotify soundcloud video link nhúng", node: { type: "embed", attrs: { url: "", title: "" } } },
   panel("cards", "cards", "Advanced blocks", "grid thẻ"),
   panel("media", "image", "Advanced blocks", "ảnh kèm chữ"),
-  { id: "tabs", label: "Tabs", icon: "tabs", section: "Advanced blocks", words: "thẻ chuyển", node: { type: "tabs", content: ["First tab", "Second tab"].map((title) => ({ type: "tab", attrs: { title }, content: [empty] })) } },
+  { id: "tabs", label: "Tabs", icon: "tabs", section: "Advanced blocks", words: "thẻ chuyển", node: { type: "tabs", content: ["Lorem", "Ipsum"].map((title) => ({ type: "tab", attrs: { title }, content: [empty] })) } },
   { id: "details", label: "Expandable", icon: "expand", section: "Advanced blocks", words: "details toggle collapse mở rộng thu gọn", node: { type: "details", attrs: { title: "" }, content: [empty] } },
   { id: "columns", label: "Columns", icon: "columns", section: "Advanced blocks", words: "cột", node: { type: "columns", content: [{ type: "column", content: [empty] }, { type: "column", content: [empty] }] } },
   { id: "math", label: "Math & TeX", icon: "sigma", section: "Advanced blocks", words: "formula latex katex công thức toán", node: { type: "diagram", attrs: { format: "math", source: "e^{i\\pi} + 1 = 0" } } },

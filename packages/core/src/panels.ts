@@ -9,7 +9,7 @@
 //
 // One row per line, cells split by " | ", indentation for tree levels, "# Name" starts a tab.
 
-export type PanelField = { key: string; label: string; kind?: "image" | "color" | "url"; optional?: true };
+export type PanelField = { key: string; label: string; kind?: "image" | "color" | "url" | "icon"; optional?: true };
 export type PanelRow = { depth: number; cells: string[] };
 export type PanelGroup = { label: string; rows: PanelRow[] };
 export type Panel = { variant: PanelVariant; caption: string; groups: PanelGroup[] };
@@ -18,12 +18,19 @@ const title: PanelField = { key: "title", label: "Title" };
 const note: PanelField = { key: "note", label: "Description", optional: true };
 const image: PanelField = { key: "image", label: "Image URL", kind: "image", optional: true };
 const link: PanelField = { key: "link", label: "Link", kind: "url", optional: true };
+const icon: PanelField = { key: "icon", label: "Icon", kind: "icon" };
+const color: PanelField = { key: "color", label: "Colour", kind: "color", optional: true };
+const details: PanelField = { key: "details", label: "Small print", optional: true };
 const label: PanelField = { key: "label", label: "Label" };
 const value: PanelField = { key: "value", label: "Value" };
 
 export const PANELS = {
   tree: { label: "Tree diagram", fields: [title, note] },
-  steps: { label: "Steps", fields: [title, note, { key: "color", label: "Colour", kind: "color", optional: true }] },
+  steps: { label: "Steps", fields: [title, note, color] },
+  roadmap: { label: "Roadmap", fields: [title, note] },
+  icons: { label: "Icon list", fields: [icon, title, note, details, color] },
+  tiles: { label: "Icon tiles", fields: [icon, title, note, details, color] },
+  rows: { label: "Plain table", fields: [{ key: "left", label: "Left" }, { key: "right", label: "Right" }], caption: "Column names, e.g. Lorem | Ipsum" },
   levels: { label: "Levels", fields: [{ key: "badge", label: "Badge" }, title, note] },
   numbers: { label: "Numbered highlights", fields: [title, note] },
   stats: { label: "Stat cards", fields: [label, value, note] },
@@ -36,7 +43,10 @@ export const PANELS = {
 export type PanelVariant = keyof typeof PANELS;
 export const isPanel = (name: string): name is PanelVariant => Object.hasOwn(PANELS, name);
 
-export const PANEL_COLORS = ["accent", "gold", "blue", "green", "red", "gray"] as const;
+export const PANEL_COLORS = ["accent", "gold", "blue", "green", "red", "purple", "gray"] as const;
+/** Names in the shared icon set that make sense as pictures in a post. */
+export const PANEL_ICONS = ["star", "target", "rocket", "bulb", "check", "briefcase", "code", "database", "cpu", "brain", "tree", "graph", "chart", "globe",
+  "mic", "music", "video", "image", "book", "school", "pencil", "comment", "mail", "calendar", "history", "heart", "health", "wallet", "home", "user", "folder", "link"] as const;
 
 function splitCells(line: string): string[] {
   const cells = [""];
