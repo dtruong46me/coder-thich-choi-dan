@@ -1180,6 +1180,15 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   background: #f6f6f6;
   border-color: #c8cbd0;
 }
+.login__form { display: grid; gap: 12px; font-size: 14px; color: var(--ink2); }
+.login__form :is(.input, .btn) { height: 46px; }
+.login__form b { color: var(--ink); overflow-wrap: anywhere; }
+.login__form .login__code { font: 600 24px var(--mono) !important; letter-spacing: 0.32em; text-align: center; padding-left: calc(0.32em + 12px); }
+.login__error { display: flex; gap: 8px; color: var(--bad); }
+.login__error svg { flex: none; margin-top: 3px; }
+.login__again { display: flex; justify-content: space-between; gap: 12px; }
+.login__again button { padding: 6px 0; border: 0; background: none; color: var(--ac); font: 500 13.5px var(--sans); }
+.login__again button:disabled { color: var(--mu); }
 .divider {
   display: flex;
   align-items: center;

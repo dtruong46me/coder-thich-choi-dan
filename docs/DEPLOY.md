@@ -17,10 +17,14 @@ DATABASE_SSL=true
 OWNER_EMAIL=<email Google của chủ blog>
 GOOGLE_CLIENT_ID=<client ID>
 GOOGLE_CLIENT_SECRET=<client secret>
+SMTP_USER=<địa chỉ Gmail gửi mã, tùy chọn>
+SMTP_PASS=<app password, tùy chọn>
 AUTH_DEV_LOGIN=false
 ```
 
 Bỏ ADMIN_URL và để trống AUTH_COOKIE_DOMAIN. Admin làm mới cache trực tiếp. REVALIDATE_SECRET chỉ cần cho dịch vụ ngoài gọi POST /api/revalidate.
+
+Hai biến SMTP bật đăng nhập bằng mã gửi qua email. Xem [Đăng nhập bằng email](EMAIL_LOGIN.md).
 
 Dùng database đã có dữ liệu. Khi có migration mới, kiểm tra đúng database bằng `npm run db:status` và chạy `npm run db:migrate` với kết nối trực tiếp đến database đích. Không cần chạy seed khi deploy.
 

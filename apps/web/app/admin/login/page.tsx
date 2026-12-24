@@ -7,6 +7,7 @@ import { env } from "@ctcd/core/env";
 import { Brand } from "@ctcd/ui/Brand";
 import { Icon } from "@ctcd/ui/Icon";
 import { ThemeToggle } from "@ctcd/ui/Theme";
+import { EmailLogin } from "@/admin/components/EmailLogin";
 import { getAdmin } from "@/admin/lib/session";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -36,7 +37,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <div>
             <h1>Sign in</h1>
             <p className="muted" style={{ marginTop: 6, fontSize: 14 }}>
-              {post ? "Sign in with the Google account that has access to this post." : "Sign in with the Google account your site owner added."}
+              {post ? "Use the account that has access to this post." : "Use the account your site owner added."}
             </p>
           </div>
 
@@ -73,6 +74,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                   Full steps: <code className="mono">docs/GOOGLE_AUTH.md</code>.
                 </div>
               </div>
+            </>
+          )}
+
+          {env.emailLogin && (
+            <>
+              <div className="divider">or</div>
+              <EmailLogin post={post} />
             </>
           )}
 
