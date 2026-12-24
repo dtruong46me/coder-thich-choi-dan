@@ -45,7 +45,7 @@ export function CalloutView({ node, updateAttributes }: NodeViewProps) {
             const next = e.target.value;
             updateAttributes({ tone: next, ...(node.attrs.title === titleOf(tone) || !node.attrs.title ? { title: titleOf(next) } : {}) });
           }}>
-            {TONES.map((t) => <option key={t} value={t}>{titleOf(t)}</option>)}
+            {TONES.map((t) => <option key={t} value={t} className={`callout--${t}`}>{titleOf(t)}</option>)}
           </select>
         </div>
         <NodeViewContent />

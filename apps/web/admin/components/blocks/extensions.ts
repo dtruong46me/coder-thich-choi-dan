@@ -1,4 +1,4 @@
-import { InputRule, Mark, markInputRule, mergeAttributes, Node, ReactNodeViewRenderer, type AnyExtension, type ReactNodeViewProps } from "@tiptap/react";
+import { InputRule, Mark, markInputRule, mergeAttributes, Node, ReactNodeViewRenderer, type AnyExtension, type NodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { Blockquote } from "@tiptap/extension-blockquote";
 import { Code } from "@tiptap/extension-code";
@@ -11,6 +11,14 @@ import type { ImageFields } from "@ctcd/core/image-markdown";
 import { canHaveRuby } from "@ctcd/core/inline";
 import { rubyParts } from "@ctcd/ui/Inline";
 import { CalloutView, CodeView, ColumnsView, DetailsView, DiagramView, EmbedView, FigureView, PanelEditView, TabsView } from "./views";
+
+/** The list of a <select> is part of the page when we style it: its clicks and keys are not for the editor. */
+const renderer = (view: ComponentType<ReactNodeViewProps<HTMLElement>>): NodeViewRenderer => (props) => {
+  const nodeView = ReactNodeViewRenderer(view)(props);
+  const stop = nodeView.stopEvent?.bind(nodeView);
+  nodeView.stopEvent = (event) => (event.target instanceof Element && !!event.target.closest("select")) || !!stop?.(event);
+  return nodeView;
+};
 
 // The document shape mirrors packages/core/src/editor-doc.ts. Content rules allow only what
 // that file can write as Markdown, so nothing typed here can be lost on save.
@@ -46,7 +54,7 @@ function block(name: string, options: { content?: string; group?: string; attrs?
     addAttributes: () => Object.fromEntries(Object.entries(attrs).map(([key, fallback]) => [key, attribute(key, fallback)])),
     parseHTML: () => [{ tag: `div[data-block="${name}"]` }],
     renderHTML: ({ HTMLAttributes }) => ["div", mergeAttributes(HTMLAttributes, { "data-block": name }), ...(content ? [0] : [])] as never,
-    ...(view ? { addNodeView: () => ReactNodeViewRenderer(view) } : {}),
+    ...(view ? { addNodeView: () => renderer(view) } : {}),
   });
 }
 
@@ -104,7 +112,7 @@ export const buildExtensions = (onEditImage: (pos: number, image: ImageFields) =
     addAttributes() {
       return { ...this.parent?.(), file: attribute("file", ""), highlight: attribute("highlight", "") };
     },
-    addNodeView: () => ReactNodeViewRenderer(CodeView),
+    addNodeView: () => renderer(CodeView),
   }).configure({ defaultLanguage: "text", enableTabIndentation: true, tabSize: 2 }),
   colorMark("textColor", "span", "tx", "red"),
   colorMark("highlight", "mark", "hl", "yellow").extend({
