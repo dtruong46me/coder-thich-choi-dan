@@ -8,6 +8,10 @@
     "./*": "./src/*.ts"
   },
   "dependencies": {
+    "nodemailer": "^11.1.0",
     "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^8.0.2"
   }
 }

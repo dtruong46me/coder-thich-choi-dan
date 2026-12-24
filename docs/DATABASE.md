@@ -14,6 +14,7 @@ Mọi script đọc file này: `scripts/db.mjs`, `scripts/local-db.mjs`, `script
 | `comments` | Bình luận, `status` = `pending/approved/hidden/spam`, `parent_id` cho trả lời |
 | `likes` | Một like mỗi khách mỗi bài (`visitor_id` là cookie ẩn danh) |
 | `settings` | Mỗi nhóm cài đặt là một dòng JSON: `site`, `profile`, `currently`, `comments` |
+| `login_codes` | Mã đăng nhập gửi qua email (chỉ lưu dạng băm, tự xoá sau một ngày) |
 | `sessions` | Phiên đăng nhập admin (lưu SHA-256 của token) |
 | `schema_migrations` | Migration nào đã chạy (script tự tạo) |
 

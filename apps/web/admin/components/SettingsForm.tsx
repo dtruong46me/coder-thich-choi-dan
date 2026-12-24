@@ -12,7 +12,7 @@ import { api } from "@/admin/lib/client";
 import { TeamSettings } from "./TeamSettings";
 import { ProfileLinksForm } from "./ProfileLinksForm";
 
-type Account = { email: string; role: string; roleName: string; permissions: Permission[]; adminUrl: string; google: boolean; devLogin: boolean; webUrl: string; revalidate: boolean };
+type Account = { email: string; role: string; roleName: string; permissions: Permission[]; adminUrl: string; google: boolean; emailLogin: boolean; devLogin: boolean; webUrl: string; revalidate: boolean };
 type Pair = { label: string; value: string };
 
 type SectionId = keyof Settings | "account" | "team" | "connections";
@@ -287,6 +287,7 @@ export function SettingsForm({ initial, collections, account, members, roles }: 
             <Section id="connections" title="Connections" sub="Read from .env.local. Restart the apps after changing it.">
               <ul className="list">
                 <Status ok={account.google} label="Google sign-in" detail={account.google ? "GOOGLE_CLIENT_ID and SECRET are set" : "Not configured yet: see docs/GOOGLE_AUTH.md"} />
+                <Status ok={account.emailLogin} label="Email sign-in codes" detail={account.emailLogin ? "SMTP_USER and SMTP_PASS are set" : "Not configured yet: see docs/EMAIL_LOGIN.md"} />
                 <Status ok={!account.devLogin} warn label="Developer sign-in" detail={account.devLogin ? "On (AUTH_DEV_LOGIN=true). Turn off before deploying." : "Off"} />
                 <Status ok={account.revalidate} label="Public site cache refresh" detail={account.revalidate ? `Changes refresh ${account.webUrl} immediately` : "REVALIDATE_SECRET missing: the site updates within 5 minutes"} />
               </ul>

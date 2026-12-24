@@ -74,6 +74,8 @@ Giá trị hợp lệ: `type` = `article | tutorial | essay | note | diary`, `la
 | GET / PATCH | `/api/admin/settings` | Nhóm `site`, `profile`, `currently`, `comments`. PATCH gửi nhóm nào thì thay cả nhóm đó. |
 | GET | `/api/admin/stats` | Số liệu cho Dashboard |
 | GET | `/api/admin/auth/google` | Bắt đầu đăng nhập Google (`?next=/posts`) |
+| POST | `/api/admin/auth/email` | Gửi mã đăng nhập tới `{ email }` nếu email có quyền (luôn trả `ok`) |
+| POST | `/api/admin/auth/email/verify` | Đăng nhập bằng `{ email, code, post? }`, trả `{ url }` |
 | GET | `/api/admin/auth/google/callback` | Google gọi lại (đăng ký URI này trong Google Cloud) |
 | POST | `/api/admin/auth/dev` | Đăng nhập dev (chỉ khi `AUTH_DEV_LOGIN=true` và không phải production) |
 | POST | `/api/admin/auth/logout` | Đăng xuất |

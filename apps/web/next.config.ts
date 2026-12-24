@@ -9,7 +9,7 @@ loadEnvConfig(root, process.env.NODE_ENV !== "production", undefined, true);
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@ctcd/core", "@ctcd/ui"],
-  serverExternalPackages: ["pg"],
+  serverExternalPackages: ["pg", "nodemailer"],
   outputFileTracingRoot: root,
   turbopack: { root },
   poweredByHeader: false,

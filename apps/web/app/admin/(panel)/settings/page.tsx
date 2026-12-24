@@ -34,6 +34,7 @@ export default async function SettingsPage() {
           permissions: admin.permissions,
           adminUrl: env.adminUrl,
           google: env.googleConfigured,
+          emailLogin: env.emailLogin,
           devLogin: env.devLogin,
           webUrl: env.webUrl,
           revalidate: true,

@@ -45,7 +45,7 @@ apps/
     lib/data.ts           đọc dữ liệu CÓ CACHE (unstable_cache + tag)
     lib/viewer.ts         ai đang xem: chủ blog (cookie admin) hay khách (cookie ẩn danh)
 
-    app/admin/login/            đăng nhập (Google + nút dev)
+    app/admin/login/            đăng nhập (Google, mã qua email, nút dev)
     app/admin/(panel)/          dashboard, posts, posts/[id] (editor), collections, comments, settings
     app/api/admin/        API quản trị: thêm/sửa/xoá mọi thứ + auth
     components/           sidebar, bảng bài viết, editor Markdown, quản lý collection/tag…
@@ -55,7 +55,7 @@ packages/
     src/db.ts             kết nối PostgreSQL (pool)
     src/queries/          đọc: public.ts (chỉ dữ liệu đã public), admin.ts (mọi thứ)
     src/mutations/        admin.ts (bài, collection, tag, comment, settings)
-    src/auth/             session (cookie) + Google OAuth
+    src/auth/             session (cookie), Google OAuth, mã qua email
     src/markdown.ts       Markdown → khối nội dung (dùng cho trang bài viết và preview trong editor)
     src/cache.ts          tên cache tag
     src/validate.ts       kiểm tra dữ liệu gửi lên
@@ -69,7 +69,7 @@ scripts/
   dev.mjs                 chạy Next.js
   setup.mjs               cài đặt lần đầu
   deploy.sh               ví dụ deploy lên VPS
-docs/                     GOOGLE_AUTH.md, API.md, DATABASE.md, DEPLOY.md
+docs/                     GOOGLE_AUTH.md, EMAIL_LOGIN.md, API.md, DATABASE.md, DEPLOY.md
 ```
 
 ## Lệnh hay dùng
