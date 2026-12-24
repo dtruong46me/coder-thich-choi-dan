@@ -1138,7 +1138,7 @@
   color: var(--mu);
   transition: color 0.15s, border-color 0.15s;
 }
-.toc__button { display: none; }
+.toc-menu { display: none; }
 .toc a:hover {
   color: var(--ink);
 }
@@ -1157,24 +1157,15 @@
     flex: none;
     width: min(100%, 700px);
   }
-  /* A button level with the "back" link, which then stays under the header while reading. It takes no room itself. */
-  .toc {
-    position: sticky;
-    order: 0;
-    top: 78px;
-    z-index: 15; /* below the header and its menu */
-    flex: none;
-    align-self: flex-end;
-    width: 42px;
-    height: 42px;
-    margin: -66px calc((100% - min(100%, 700px)) / 2) 0 0;
-  }
+  .article-layout > .toc { display: none; }
+  /* Centred on the line with the date (margins below), then stays under the header. */
+  .toc-menu { display: block; position: sticky; top: 78px; z-index: 15; /* below the header and its menu */ width: 38px; height: 38px; margin: -53px 0 -9px auto; }
+  .toc-menu + .entry-cover { margin-top: 33px; }
+  .entry-meta:has(+ .toc-menu) { padding-right: 50px; }
   .article .prose h2 { scroll-margin-top: 130px; } /* lands below the button */
-  .preview-banner ~ .article-layout .toc { margin-top: 0; }
-  .toc__button { display: grid; width: 42px; height: 42px; background: var(--sf); border: 1px solid var(--ln2); box-shadow: 0 2px 8px rgb(0 0 0 / 0.14); }
-  .toc__button[aria-expanded="true"] { color: var(--ac); }
-  .toc__panel { display: none; position: absolute; top: calc(100% + 6px); right: 0; width: min(300px, calc(100vw - 32px)); max-height: min(60vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: 14px; background: var(--sf); border: 1px solid var(--ln2); border-radius: var(--r-md); box-shadow: var(--shadow-lg); }
-  .toc__panel[data-open] { display: block; }
+  .toc-menu > .icon-btn { box-shadow: 0 2px 8px rgb(0 0 0 / 0.14); }
+  .toc-menu > [aria-expanded="true"] { color: var(--ac); }
+  .toc-menu__panel { position: absolute; top: calc(100% + 6px); right: 0; width: min(300px, calc(100vw - 32px)); max-height: min(60vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: 14px; background: var(--sf); border: 1px solid var(--ln2); border-radius: var(--r-md); box-shadow: var(--shadow-lg); }
   .toc a { padding-block: 9px; }
 }
 

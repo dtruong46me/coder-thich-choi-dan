@@ -3,9 +3,9 @@ import { formatDate, readingMinutes } from "@ctcd/core/format";
 import { parseMarkdown } from "@ctcd/core/markdown";
 import { Prose } from "./Prose";
 
-export function ArticleContent({ title, subtitle, date, author, markdown, parsed, cover, collection, actions, assetOrigin = "" }: {
+export function ArticleContent({ title, subtitle, date, author, markdown, parsed, cover, collection, actions, toc, assetOrigin = "" }: {
   title: string; subtitle: string; date: string; author: string; markdown: string; parsed?: ReturnType<typeof parseMarkdown>;
-  cover?: { url: string; alt: string; caption?: string } | null; collection?: ReactNode; actions?: ReactNode; assetOrigin?: string;
+  cover?: { url: string; alt: string; caption?: string } | null; collection?: ReactNode; actions?: ReactNode; toc?: ReactNode; assetOrigin?: string;
 }) {
   const blocks = (parsed ?? parseMarkdown(markdown)).map((block) => block.kind === "image" && block.src.startsWith("/")
     ? { ...block, src: assetOrigin + block.src } : block);
@@ -21,6 +21,7 @@ export function ArticleContent({ title, subtitle, date, author, markdown, parsed
       <span>{readingMinutes(markdown)} min read</span>
       {collection}
     </div>
+    {toc}
     {cover && <figure className="entry-cover"><img src={cover.url} alt={cover.alt} />
       {cover.caption && <figcaption>{cover.caption}</figcaption>}</figure>}
     <Prose blocks={blocks} />

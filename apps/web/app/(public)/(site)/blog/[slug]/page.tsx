@@ -14,7 +14,7 @@ import { collectionHref } from "@/components/CollectionIcon";
 import { IntentLink } from "@/components/IntentLink";
 import { CopyLinkButton } from "@/components/PostActions";
 import { Tag } from "@/components/PostList";
-import { ReadingProgress, Toc } from "@/components/Reading";
+import { ReadingProgress, Toc, TocMenu } from "@/components/Reading";
 import { getArticle, getLockedDiaryEntry, getOlderPost, getPost, getSettings } from "@/lib/data";
 import { getAdmin } from "@/lib/viewer";
 
@@ -101,6 +101,7 @@ export default async function PostPage({ params }: { params: Params }) {
           <article className="article" id="article">
             <ArticleContent title={post.title} subtitle={post.excerpt} date={source?.date || post.publishedAt}
               author={source?.author || profile.handle || profile.author} markdown={markdown} parsed={blocks} cover={post.cover}
+              toc={toc.length > 0 && <TocMenu items={toc} />}
               actions={<>
                 {canEdit && <a href={`${env.adminUrl}/posts/${post.id}`} className="icon-btn" aria-label="Edit post" title="Edit post"><Icon name="pencil" size={17} /></a>}
                 <CopyLinkButton />
