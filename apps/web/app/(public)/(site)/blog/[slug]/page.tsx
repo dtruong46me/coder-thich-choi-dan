@@ -78,8 +78,7 @@ export default async function PostPage({ params }: { params: Params }) {
   const source = readSource(post.bodyMd);
   const markdown = source?.markdown ?? post.bodyMd;
   const blocks = parseMarkdown(markdown);
-  const sections = headings(blocks);
-  const toc = sections.length ? sections : [{ id: "article", text: "Article" }];
+  const toc = headings(blocks);
 
   return (
     <>
@@ -98,7 +97,7 @@ export default async function PostPage({ params }: { params: Params }) {
           </div>
         )}
         <div className="article-layout" style={{ paddingTop: isPreview ? 24 : undefined }}>
-          <Toc items={toc} />
+          {toc.length > 0 && <Toc items={toc} />}
           <article className="article" id="article">
             <ArticleContent title={post.title} subtitle={post.excerpt} date={source?.date || post.publishedAt}
               author={source?.author || profile.handle || profile.author} markdown={markdown} parsed={blocks} cover={post.cover}
