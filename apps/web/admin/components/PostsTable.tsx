@@ -132,12 +132,11 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
         <table className="table posts-table">
           <thead>
             <tr>
-              <th scope="col">Title</th>
-              <th scope="col">Collection</th>
+              <th scope="col">Post</th>
               <th scope="col">Status</th>
               <th scope="col">Visibility</th>
               <th scope="col">Updated</th>
-              <th scope="col" style={{ width: 48 }}>
+              <th scope="col">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -148,17 +147,13 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
                 <td>
                   <AdminLink href={`/admin/posts/${p.id}`} className="post-title">
                     <b>{p.title || "Untitled"}</b>
-                    <small>/{p.slug}</small>
-                    {p.hasUnpublishedChanges && (
-                      <span className="edited">
-                        <Icon name="history" size={13} /> Edits not published yet
-                      </span>
-                    )}
+                    <small>
+                      {p.hasUnpublishedChanges && <span className="edited">Edits not published yet</span>}
+                      <span>{TYPE_LABEL[p.type]}</span>
+                      {p.collectionName && <span>{p.collectionName}</span>}
+                      <span>/{p.slug}</span>
+                    </small>
                   </AdminLink>
-                </td>
-                <td data-empty={!p.collectionName || undefined}>
-                  {p.collectionName ?? <span className="muted">—</span>}
-                  <div className="cell-note">{TYPE_LABEL[p.type]}</div>
                 </td>
                 <td>
                   <StatusBadge status={p.status} />
@@ -168,7 +163,7 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
                     trigger={(trigger) => (
                       <button
                         type="button"
-                        className="btn btn--sm post-visibility-button"
+                        className="btn btn--sm btn--ghost post-visibility-button"
                         aria-label={`Change visibility for ${p.title || "Untitled"} (currently ${VISIBILITY_LABEL[p.visibility]})`}
                         disabled={busy !== null || refreshing || (p.status === "published" && !canPublish)}
                         {...trigger}
@@ -201,7 +196,7 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
                     }
                   </Menu>
                 </td>
-                <td className="cell-mono">{formatDateTime(p.updatedAt)}</td>
+                <td><time dateTime={p.updatedAt}>{formatDateTime(p.updatedAt)}</time></td>
                 <td>
                   <Menu
                     trigger={(t) => (

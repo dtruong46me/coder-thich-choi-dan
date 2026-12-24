@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { readingMinutes, slugify, TYPE_LABEL, VISIBILITY_LABEL } from "@ctcd/core/format";
 import { POST_TYPES, VISIBILITIES, type AdminPost, type Lang, type PostType, type Visibility } from "@ctcd/core/types";
 import { useFeedback } from "@ctcd/ui/feedback";
@@ -121,6 +121,32 @@ function VisibilityMenu({ value, disabled, onChange }: {
   );
 }
 
+/** Wide enough for the settings panel to sit beside the text. Below this it slides over the page. Same width in admin.css. */
+const DOCKED = "(min-width: 900px)";
+const PANEL_KEY = "admin.editor.panel";
+
+/** Whether the settings panel is open. `undefined` until the page knows its width: the CSS decides until then. */
+function usePanel() {
+  const [open, setOpen] = useState<boolean>();
+  useLayoutEffect(() => {
+    const docked = matchMedia(DOCKED);
+    const sync = () => {
+      let hidden = false;
+      try { hidden = localStorage.getItem(PANEL_KEY) === "hidden"; } catch { /* Storage may be disabled. */ }
+      setOpen(docked.matches && !hidden);
+    };
+    sync();
+    docked.addEventListener("change", sync);
+    return () => docked.removeEventListener("change", sync);
+  }, []);
+  const change = useCallback((next: boolean) => {
+    setOpen(next);
+    if (!matchMedia(DOCKED).matches) return; // over the page: opened for one task, not a preference
+    try { localStorage.setItem(PANEL_KEY, next ? "shown" : "hidden"); } catch { /* Keep it in memory. */ }
+  }, []);
+  return [open, change] as const;
+}
+
 const VIS_HELP: Record<Visibility, string> = {
   public: "Listed on the site and in search once published.",
   unlisted: "Not listed anywhere. Anyone with the link can read it.",
@@ -191,6 +217,9 @@ export function Editor({
   const isNew = !postId;
   const revision = useRef(0);
   const [image, setImage] = useState<ImageRequest | null>(null);
+  const [panel, setPanel] = usePanel();
+  const panelToggle = useRef<HTMLButtonElement>(null);
+  const closePanel = () => { setPanel(false); panelToggle.current?.focus(); };
   const imageOpen = image !== null;
 
   function changed() {
@@ -577,11 +606,18 @@ export function Editor({
                   )}
                 </Menu>
           )}
+          <button ref={panelToggle} type="button" className="icon-btn icon-btn--ghost panel-toggle" aria-label="Post settings" title="Post settings"
+            aria-expanded={panel ?? true} aria-controls="post-settings" onClick={() => setPanel(!panel)}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="3" />
+              <path d="M15 4v16" />
+            </svg>
+          </button>
         </div>
       </div>
       {error && <p className="notice notice--bad" role="alert">{error}</p>}
       {image && <ImageDialog request={image} onClose={() => setImage(null)} onInsert={insertImage} />}
-      <div className="editor-grid">
+      <div className="editor-grid" data-panel={panel === undefined ? undefined : panel ? "open" : "closed"}>
         {/* ------------------------------------------------ writing area */}
         <div className="stack" style={{ gap: 14 }}>
           <div className="editor-intro"><h1>{isNew ? "New post" : "Edit post"}</h1>
@@ -675,10 +711,15 @@ export function Editor({
         </div>
 
         {/* ------------------------------------------------ side panels */}
-        <div className="editor-side" inert={publishing || imageOpen}>
-          <section className="card panel">
+        <div className="editor-scrim" onClick={closePanel} aria-hidden="true" />
+        <aside id="post-settings" className="editor-side" aria-label="Post settings" inert={publishing || imageOpen}
+          onKeyDown={(e) => { if (e.key === "Escape" && !matchMedia(DOCKED).matches) closePanel(); }}>
+          <div className="editor-side__head">
+            <b>Post settings</b>
+            <button type="button" className="icon-btn icon-btn--ghost" aria-label="Close post settings" onClick={closePanel}><Icon name="x" size={16} /></button>
+          </div>
+          <section>
             <h2>Visibility</h2>
-            {status === "published" && <p className="hint">Visibility changes apply to the live post on save.</p>}
             <div role="radiogroup" aria-label="Visibility" className="segmented">
               {VISIBILITIES.map((v) => (
                 <button key={v} type="button" role="radio" aria-checked={draft.visibility === v} disabled={!canChangePrivacy} onClick={() => set("visibility", v)}>
@@ -686,7 +727,7 @@ export function Editor({
                 </button>
               ))}
             </div>
-            <p className="hint">{canChangePrivacy ? VIS_HELP[draft.visibility] : "Publishing permission is required to change who can see this post."}</p>
+            <p className="hint">{canChangePrivacy ? VIS_HELP[draft.visibility] + (status === "published" ? " Changes apply on save." : "") : "Publishing permission is required to change who can see this post."}</p>
             {draft.visibility === "private" && (
               <label className="check">
                 <input type="checkbox" checked={draft.metaPublic} disabled={!canChangePrivacy} onChange={(e) => set("metaPublic", e.target.checked)} />
@@ -711,7 +752,7 @@ export function Editor({
             )}
           </section>
 
-          <section className="card panel">
+          <section>
             <h2>Details</h2>
             <div className="field">
               <label htmlFor="slug" className="label">
@@ -726,13 +767,12 @@ export function Editor({
                   set("slug", slugify(e.target.value));
                 }}
               />
-              <span className="hint" style={{ wordBreak: "break-all" }}>
+              <span className="hint" style={{ overflowWrap: "anywhere" }}>
                 {webUrl.replace(/^https?:\/\//, "")}/blog/{draft.slug || "…"}
                 {post?.publishedAt && " · changing it breaks old links"}
               </span>
             </div>
-            <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-              <div className="field">
+              <div className="field field--row">
                 <label htmlFor="type" className="label">
                   Type
                 </label>
@@ -744,7 +784,7 @@ export function Editor({
                   ))}
                 </select>
               </div>
-              <div className="field">
+              <div className="field field--row">
                 <label htmlFor="lang" className="label">
                   Language
                 </label>
@@ -753,8 +793,7 @@ export function Editor({
                   <option value="en">English</option>
                 </select>
               </div>
-            </div>
-            <div className="field">
+            <div className="field field--row">
               <label htmlFor="coll" className="label">
                 Collection
               </label>
@@ -807,7 +846,7 @@ export function Editor({
             </div>
           </section>
 
-          <section className="card panel">
+          <section>
             <h2>Cover image</h2>
             <button type="button" className="btn btn--sm" onClick={() => chooseImage("cover")}>
               <Icon name="image" size={15} /> {draft.coverUrl ? "Edit cover" : "Add cover"}
@@ -836,7 +875,7 @@ export function Editor({
               </>
             )}
           </section>
-        </div>
+        </aside>
       </div>
     </>
   );

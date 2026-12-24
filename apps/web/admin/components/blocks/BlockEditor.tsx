@@ -208,9 +208,9 @@ export default function BlockEditor({ value, onChange, onImage, disabled, tabs, 
       <JapaneseFont always />
       <div role="toolbar" aria-label="Formatting" className="md-toolbar bk-toolbar">
         <div className="format-tools">
-          <button type="button" className="bk-insert" disabled={disabled} aria-haspopup="listbox" onMouseDown={(e) => e.preventDefault()}
+          <button type="button" className="bk-insert" disabled={disabled} aria-label="Insert a block" title="Insert a block" aria-haspopup="listbox" onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => { const { $to } = editor.state.selection; openAt(e.currentTarget, $to.depth ? $to.before(1) : $to.pos); }}>
-            <Icon name="plus" size={15} /> <span>Insert</span>
+            <Icon name="plus" size={17} />
           </button>
           <button type="button" className="bk-options" disabled={disabled || !current} aria-label="Block options" title="Move or change this block" aria-haspopup="menu"
             onMouseDown={(e) => e.preventDefault()} onClick={(e) => { const button = e.currentTarget; if (current) setActions({ anchor: () => button.getBoundingClientRect(), pos: current.pos }); }}>
