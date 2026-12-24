@@ -438,6 +438,14 @@ body {
     top: 58px;
   }
 }
+/* Where the post is filed. Reads as a path after the back arrow; opens the list of collections. */
+.head-collection { position: relative; display: flex; align-items: center; min-width: 0; border-radius: var(--r-sm); color: var(--ink2); }
+.head-collection:hover { background: var(--sf2); }
+.head-collection > svg { position: absolute; left: 9px; color: var(--mu); pointer-events: none; }
+.head-collection > svg:last-child { left: auto; right: 8px; }
+.head-collection__select { min-width: 0; max-width: 280px; height: 34px; padding: 0 28px 0 32px; appearance: none; border: 0; border-radius: inherit; background: none; color: inherit; font: 500 14px var(--sans); text-overflow: ellipsis; overflow: clip; overflow-clip-margin: content-box; cursor: pointer; }
+.head-collection__select::picker-icon { display: none; } /* has its own arrow */
+.head-collection__select:disabled { cursor: default; }
 .save-state {
   display: inline-flex;
   align-items: center;
@@ -539,8 +547,8 @@ body {
   background: var(--sf3);
   color: var(--ink);
 }
+.view-tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .md-toolbar .segmented {
-  margin-left: auto;
   padding: 3px;
 }
 .md-toolbar .segmented button {
@@ -1266,7 +1274,8 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   .format-tools { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
   .format-tools button { flex: 1 0 40px; }
   .md-toolbar > button { border-left: 1px solid var(--ln); color: var(--ac); }
-  .md-toolbar .segmented { grid-column: 1 / -1; width: 100%; display: flex; }
+  .view-tools { grid-column: 1 / -1; min-width: 0; margin: 0; }
+  .md-toolbar .segmented { flex: 1; min-width: 0; display: flex; }
   .md-toolbar .segmented button { flex: 1; }
   .md-foot span + span { display: none; }
   .md-body[data-mode="split"] .md-preview {
@@ -1285,6 +1294,7 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   .main { padding-inline: 12px; padding-bottom: max(32px, env(safe-area-inset-bottom)); }
   .shell:has(.editor-head) { grid-template-rows: 1fr; }
   .shell:has(.editor-head) .topbar, .publish-full { display: none; }
+  .head-collection { display: none; } /* no room: it is first in the settings panel */
   .mobile-editor-title, .publish-short { display: inline; }
   .editor-head {
     top: 0;
@@ -1462,7 +1472,8 @@ body:has(.library-dialog[open]) { overflow: hidden; }
     .md-toolbar { display: flex; gap: 1px; }
     .md-toolbar > button, .format-tools button, .md-toolbar .bk-history button { flex: none; min-width: 30px; padding-inline: 5px; border: 0; }
     .format-tools { gap: 1px; overflow: visible; }
-    .md-toolbar .segmented { display: grid; grid-auto-columns: auto; gap: 2px; width: auto; }
+    .view-tools { margin-left: auto; }
+    .md-toolbar .segmented { flex: none; display: grid; grid-auto-columns: auto; gap: 2px; }
     .md-toolbar .segmented button { flex: none; min-width: 0; padding-inline: 7px; }
   }
 }
