@@ -1,6 +1,7 @@
 // Database tasks. Every command reads DATABASE_URL from .env.local (or the shell).
 //
 //   npm run db:migrate                 apply new files in db/migrations
+//   node scripts/db.mjs deploy         the same, but only in a Vercel production build
 //   npm run db:seed                    load db/seed/*.sql when the database has no posts
 //   npm run db:reset -- --yes          drop everything, migrate, seed (local databases only)
 //   npm run db:status                  applied migrations and row counts
@@ -42,6 +43,12 @@ async function migrate(client) {
     if (done.has(name)) continue;
     await client.query("BEGIN");
     try {
+      // Two deployments can build at once: the second waits here, then finds the work done.
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('ctcd_migrate'))");
+      if ((await client.query("SELECT 1 FROM schema_migrations WHERE name = $1", [name])).rowCount) {
+        await client.query("COMMIT");
+        continue;
+      }
       if (name === "004_team_access.sql" || name === "006_transferable_owner.sql") {
         const legacy = (process.env.ADMIN_EMAILS ?? "").split(",").map((address) => address.trim().toLowerCase()).filter(Boolean);
         const owner = process.env.OWNER_EMAIL?.trim().toLowerCase() || legacy[0];
@@ -182,6 +189,13 @@ async function main() {
       await migrate(c);
       return c.end();
     }
+    case "deploy": {
+      // Previews may share the production database, so only a production build changes it.
+      if (process.env.VERCEL_ENV !== "production") return console.log("Not a production deployment: migrations skipped.");
+      const c = await connect();
+      await migrate(c);
+      return c.end();
+    }
     case "seed": {
       const c = await connect();
       await seed(c);
@@ -254,7 +268,7 @@ async function main() {
       return;
     }
     default:
-      console.log(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(0, 14).join("\n"));
+      console.log(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(0, 15).join("\n"));
       process.exitCode = command ? 1 : 0;
   }
 }

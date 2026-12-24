@@ -5,7 +5,7 @@ Một ứng dụng Next.js phục vụ cả trang chủ, /admin và /api/admin t
 ## Vercel
 
 1. Import repository từ nhánh master, chọn Next.js và Root Directory `apps/web`.
-2. Bật **Include source files outside of the Root Directory in the Build Step** để dùng packages/core và packages/ui. Giữ lệnh cài đặt và build mặc định.
+2. Bật **Include source files outside of the Root Directory in the Build Step** để dùng packages/core và packages/ui. Giữ lệnh cài đặt và build theo `apps/web/vercel.json`.
 3. Cấu hình các biến Production bên dưới. Thay tên miền ví dụ bằng tên miền thực tế, không thêm /admin vào WEB_URL.
 4. Trong Google Cloud, thêm redirect URI `https://coderthichchoidan.vercel.app/api/admin/auth/google/callback`. Xem [Google OAuth](GOOGLE_AUTH.md).
 5. Deploy. Khi thay đổi biến môi trường, deploy lại.
@@ -26,7 +26,7 @@ Bỏ ADMIN_URL và để trống AUTH_COOKIE_DOMAIN. Admin làm mới cache tr�
 
 Hai biến SMTP bật đăng nhập bằng mã gửi qua email. Xem [Đăng nhập bằng email](EMAIL_LOGIN.md).
 
-Dùng database đã có dữ liệu. Khi có migration mới, kiểm tra đúng database bằng `npm run db:status` và chạy `npm run db:migrate` với kết nối trực tiếp đến database đích. Không cần chạy seed khi deploy.
+Dùng database đã có dữ liệu. Khi deploy bản Production, Vercel tự chạy các migration mới trước khi build (`buildCommand` trong `apps/web/vercel.json`); migration lỗi thì bản deploy dừng và web cũ vẫn chạy. Bản Preview không đổi database. Trên VPS, chạy `npm run db:migrate`. Không cần chạy seed khi deploy.
 
 ## VPS
 

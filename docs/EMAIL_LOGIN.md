@@ -15,7 +15,7 @@ Trang `/admin/login`: nhập email → nhận mã 6 số → nhập mã → vào
 npm run db:migrate
 ```
 
-Chạy với `DATABASE_URL` của đúng database cần dùng (production thì là database production).
+Trên Vercel không cần chạy: bản deploy Production tự tạo bảng. Lệnh này dành cho máy cá nhân và VPS.
 
 ## 3. Điền biến môi trường
 
@@ -40,4 +40,4 @@ và `MAIL_FROM`.
 - Xem thư mục spam, và kiểm tra email đã có trong Team access.
 - Xem log của server (Vercel → Logs), tìm `Could not send a sign-in code`:
   - `Invalid login` / `535`: sai app password.
-  - `relation "login_codes" does not exist`: chưa chạy bước 2.
+  - `relation "login_codes" does not exist`: chưa chạy bước 2; trên Vercel thì deploy lại bản Production.

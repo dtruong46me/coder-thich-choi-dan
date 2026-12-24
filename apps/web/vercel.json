@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm ci --include=dev --include-workspace-root"
+  "installCommand": "npm ci --include=dev --include-workspace-root",
+  "buildCommand": "node ../../scripts/db.mjs deploy && npm run build"
 }
