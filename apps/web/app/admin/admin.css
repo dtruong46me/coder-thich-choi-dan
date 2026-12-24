@@ -534,9 +534,9 @@ body {
   border-color: var(--ln2);
 }
 .md-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto; /* always one line: the tools scroll when they do not fit */
+  gap: 6px;
   align-items: center;
   padding: 6px;
   border-bottom: 1px solid var(--ln);
@@ -558,14 +558,25 @@ body {
   background: var(--sf3);
   color: var(--ink);
 }
-.view-tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.tool-strip { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.tool-strip button { flex: none; }
+.view-tools { grid-column: 2; display: flex; align-items: center; gap: 4px; }
+.md-toolbar .view-menu > .menu-anchor > button { grid-auto-flow: column; gap: 3px; background: var(--sf2); }
+/* Placed from its button: some browsers place "fixed" from the editor box, not the window. */
+.view-menu .menu { position: absolute !important; inset: calc(100% + 6px) 0 auto auto !important; min-width: 170px; }
+.view-menu .menu-item { display: flex; width: 100%; height: auto; padding: 9px 12px; justify-items: start; font: 500 14px var(--sans); }
+.view-menu .menu-item[aria-current] { background: var(--sf3); color: var(--ink); }
+/* By window width, not by room left, so opening the settings panel never changes the toolbar. */
+@media (min-width: 1300px) { .view-menu { display: none; } }
+@media (max-width: 1299px) { .view-tools .segmented { display: none; } }
+@media (min-width: 900px) and (max-width: 1299px) { .tool-strip, .tool-strip .format-tools { gap: 1px; } .md-toolbar .tool-strip button { min-width: 30px; padding-inline: 5px; } }
 .md-toolbar .segmented {
   padding: 3px;
 }
 .md-toolbar .segmented button {
-  padding: 4px 10px;
-  height: auto;
-  font: 600 12px var(--sans);
+  min-width: 34px;
+  height: 26px;
+  padding: 0 6px;
 }
 .md-body {
   display: grid;
@@ -1274,20 +1285,14 @@ body:has(.library-dialog[open]) { overflow: hidden; }
 .editor-head .save-state { overflow-wrap: anywhere; }
 @media (max-width: 1100px), (pointer: coarse) {
   .md-toolbar button, .editor-head :is(.btn,.icon-btn), .menu-item { min-height: 42px; }
-  .md-toolbar > button, .format-tools button { min-width: 40px; }
+  .md-toolbar .tool-strip button { min-width: 36px; }
+  .md-toolbar .segmented { padding-block: 0; }
   .md-textarea, .main :is(input,select,textarea) { font-size: 16px; }
   .md-textarea, .md-preview { min-height: clamp(300px, 52dvh, 620px); padding: 16px; }
   .sidebar { height: 100dvh; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
   .post-actions .open-post span { display: none; }
 }
 @container (max-width: 689px) {
-  .md-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
-  .format-tools { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
-  .format-tools button { flex: 1 0 40px; }
-  .md-toolbar > button { border-left: 1px solid var(--ln); color: var(--ac); }
-  .view-tools { grid-column: 1 / -1; min-width: 0; margin: 0; }
-  .md-toolbar .segmented { flex: 1; min-width: 0; display: flex; }
-  .md-toolbar .segmented button { flex: 1; }
   .md-foot span + span { display: none; }
   .md-body[data-mode="split"] .md-preview {
     border-left: none;
@@ -1467,7 +1472,6 @@ body:has(.library-dialog[open]) { overflow: hidden; }
 /* ------------------------------------------------------- block editor */
 .md-editor[data-visual] { overflow: visible; }
 .bk-toolbar { position: sticky; top: 61px; z-index: 12; background: color-mix(in srgb, var(--sf2) 45%, var(--sf)); border-radius: var(--r-lg) var(--r-lg) 0 0; }
-.bk-toolbar .segmented button { flex: none; padding-inline: 8px; }
 @media (max-width: 1100px) { .bk-toolbar { top: 119px; } }
 @media (max-width: 740px) { .bk-toolbar { top: 62px; } }
 @media (max-height: 520px) { .bk-toolbar { position: static; } }
@@ -1475,20 +1479,9 @@ body:has(.library-dialog[open]) { overflow: hidden; }
 .md-toolbar button[aria-pressed="true"], .bk-bubble button[aria-pressed="true"] { background: var(--acs); color: var(--ac); }
 .md-toolbar button:disabled, .bk-bubble button:disabled { opacity: 0.4; background: none; }
 .md-toolbar .bk-insert { color: var(--ac); }
-.bk-table-tools { flex-basis: 100%; grid-column: 1 / -1; display: flex; gap: 2px; overflow-x: auto; border-top: 1px solid var(--ln); padding-top: 5px; }
+.bk-table-tools { grid-column: 1 / -1; display: flex; gap: 2px; overflow-x: auto; border-top: 1px solid var(--ln); padding-top: 5px; }
 .md-toolbar .bk-table-tools button { flex: none; font: 500 12.5px var(--sans); }
 .md-tip { padding: 9px 16px; border-bottom: 1px solid var(--ln); }
-/* With a mouse, buttons and view switch fit on one line from here. */
-@media (min-width: 1101px) and (pointer: fine) {
-  @container (min-width: 618px) and (max-width: 760px) {
-    .md-toolbar { display: flex; gap: 1px; }
-    .md-toolbar > button, .format-tools button, .md-toolbar .bk-history button { flex: none; min-width: 30px; padding-inline: 5px; border: 0; }
-    .format-tools { gap: 1px; overflow: visible; }
-    .view-tools { margin-left: auto; }
-    .md-toolbar .segmented { flex: none; display: grid; grid-auto-columns: auto; gap: 2px; }
-    .md-toolbar .segmented button { flex: none; min-width: 0; padding-inline: 7px; }
-  }
-}
 .format-tools--form { align-items: center; }
 .format-tools--form input { width: 230px; max-width: 52vw; height: 32px; border: 1px solid var(--ln2); border-radius: var(--r-sm); background: var(--bg); color: var(--ink); padding: 0 9px; font: 13px var(--sans); }
 .format-tools .hl, .format-tools .tx { font: 600 13px var(--sans); }
@@ -1605,10 +1598,6 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   .bk-row__cells { width: 100%; }
   .bk-row__tools { align-self: end; }
   .bk-row__tools button { width: 38px; }
-}
-@container (max-width: 689px) {
-  .bk-toolbar { grid-template-columns: auto minmax(0, 1fr); }
-  .bk-toolbar .segmented button { flex: 1; }
 }
 .main .bk-header .title-input { font-size: clamp(30px, 4vw, 42px); }
 .main .bk-header .bk-subtitle { font-size: 18px; }
