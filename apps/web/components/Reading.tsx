@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@ctcd/ui/Icon";
 
-/** "In this post" list that follows the section being read. */
+/** "In this post" list that follows the section being read. On small screens it opens from a button that stays at the top right. */
 export function Toc({ items }: { items: { id: string; text: string }[] }) {
   const [active, setActive] = useState(items[0]?.id);
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const els = items.map((i) => document.getElementById(i.id)).filter((e): e is HTMLElement => !!e);
     const io = new IntersectionObserver(
@@ -17,19 +21,39 @@ export function Toc({ items }: { items: { id: string; text: string }[] }) {
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [items]);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   return (
-    <aside aria-label="On this page" className="toc">
-      <h2 className="section-label">In this post</h2>
-      <ol>
-        {items.map((i) => (
-          <li key={i.id}>
-            <a href={`#${i.id}`} aria-current={active === i.id ? "true" : undefined}>
-              {i.text}
-            </a>
-          </li>
-        ))}
-      </ol>
+    <aside aria-label="On this page" className="toc" ref={root}>
+      <button ref={button} type="button" className="icon-btn toc__button" aria-label="In this post" title="In this post" aria-expanded={open} aria-controls="toc-list" onClick={() => setOpen(!open)}>
+        <Icon name="list" size={19} />
+      </button>
+      <div id="toc-list" className="toc__panel" data-open={open || undefined}>
+        <h2 className="section-label">In this post</h2>
+        <ol>
+          {items.map((i) => (
+            <li key={i.id}>
+              <a href={`#${i.id}`} aria-current={active === i.id ? "true" : undefined} onClick={() => setOpen(false)}>
+                {i.text}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
     </aside>
   );
 }

@@ -1612,8 +1612,8 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   .bk-row__tools { align-self: end; }
   .bk-row__tools button { width: 38px; }
 }
-.main .bk-header .title-input { font-size: clamp(30px, 4vw, 42px); }
-.main .bk-header .bk-subtitle { font-size: 18px; }
+.main .bk-header .title-input { font-size: clamp(28px, 4vw, 40px); }
+.main .bk-header .bk-subtitle { font-size: 17px; }
 
 /* iOS zooms the page in when a focused field has text under 16px, and does not zoom back. */
 @media (pointer: coarse) {

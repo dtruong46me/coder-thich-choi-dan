@@ -97,7 +97,8 @@
 
 :root {
   --sans: var(--font-sans), "Be Vietnam Pro", var(--font-serif-jp, "Noto Serif JP"), system-ui, sans-serif;
-  --serif: var(--font-serif), Newsreader, var(--font-serif-jp, "Noto Serif JP"), Georgia, serif;
+  /* --font-serif-jp-text: the same Japanese font, a little smaller. See JapaneseFont.tsx. */
+  --serif: var(--font-serif), Newsreader, var(--font-serif-jp-text, var(--font-serif-jp, "Noto Serif JP")), Georgia, serif;
   --mono: var(--font-mono), "JetBrains Mono", var(--font-serif-jp, "Noto Serif JP"), ui-monospace, monospace;
 
   /* Corners: always one of these. A box inside another takes a smaller step. */
