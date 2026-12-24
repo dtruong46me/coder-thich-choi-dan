@@ -31,9 +31,9 @@ const toForm = (c: AdminCollection): Form => ({
 export function CollectionDialog({ collection, onClose, onSaved }: {
   collection?: AdminCollection;
   onClose: () => void;
-  onSaved: (saved: { id: number; name: string }) => void;
+  onSaved: (saved: { id: number; name: string; private: boolean }) => void;
 }) {
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const [form, setForm] = useState<Form>(collection ? toForm(collection) : blank);
   const [slugTouched, setSlugTouched] = useState(!!collection);
   const [busy, setBusy] = useState(false);
@@ -45,13 +45,19 @@ export function CollectionDialog({ collection, onClose, onSaved }: {
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
+    const { posts = 0, visibility } = collection ?? {};
+    if (posts > 0 && visibility === "public" && form.visibility === "private" && !(await confirm({
+      title: "Make this collection private?",
+      body: `Its ${posts === 1 ? "post becomes" : `${posts} posts become`} private too, and will stay private if you make the collection public again.`,
+      confirmLabel: "Make private",
+    }))) return;
     setBusy(true);
     setError("");
     try {
       const { id } = collection ? (await api(`/collections/${collection.id}`, "PATCH", form), collection)
         : await api<{ id: number }>("/collections", "POST", form);
       toast(collection ? "Collection saved" : "Collection created");
-      onSaved({ id, name: form.name.trim() });
+      onSaved({ id, name: form.name.trim(), private: form.visibility === "private" });
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -93,13 +99,13 @@ export function CollectionDialog({ collection, onClose, onSaved }: {
         <label className="check">
           <input type="radio" name="vis" checked={form.visibility === "public"} onChange={() => set("visibility", "public")} />
           <span>
-            Public<small>Anyone can read posts that are public themselves.</small>
+            Public<small>{collection?.visibility === "private" ? "Its posts stay private until you change them one by one." : "Each post keeps its own visibility."}</small>
           </span>
         </label>
         <label className="check">
           <input type="radio" name="vis" checked={form.visibility === "private"} onChange={() => set("visibility", "private")} />
           <span>
-            Private<small>Only members with access can read these posts.</small>
+            Private<small>Every post in it is private. Only members with access can read them.</small>
           </span>
         </label>
         {form.visibility === "private" && (

@@ -16,7 +16,8 @@ const adminPostSelect = (body: string) => `
        SELECT 1 FROM published_posts r WHERE r.post_id = p.id
        AND (r.title, r.excerpt, r.body_md, coalesce(r.cover_url, ''), r.cover_alt, r.cover_caption)
            IS DISTINCT FROM (p.title, p.excerpt, p.body_md, coalesce(p.cover_url, ''), p.cover_alt, p.cover_caption)
-    ) AS unpublished
+    ) AS unpublished,
+    coalesce(c.visibility = 'private', false) AS collection_private
   FROM posts p LEFT JOIN collections c ON c.id = p.collection_id`;
 
 type Row = {
@@ -35,6 +36,7 @@ type Row = {
   meta_public: boolean;
   collection_id: number | null;
   collection_name: string | null;
+  collection_private: boolean;
   tags: string[];
   published_at: Date | null;
   created_at: Date;
@@ -60,6 +62,7 @@ const toAdminPost = (r: Row): AdminPost => ({
   metaPublic: r.meta_public,
   collectionId: r.collection_id,
   collectionName: r.collection_name,
+  collectionPrivate: r.collection_private,
   tags: r.tags,
   publishedAt: r.published_at?.toISOString() ?? null,
   createdAt: r.created_at.toISOString(),

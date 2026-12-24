@@ -1367,6 +1367,7 @@ body:has(.library-dialog[open]) { overflow: hidden; }
 .posts-table :is(td, th):nth-child(3) { padding-left: 4px; }
 .posts-table th:nth-child(3) { padding-left: 14px; }
 .btn.post-visibility-button { padding-inline: 10px; font-weight: 500; color: var(--ink2); }
+.post-visibility-fixed { display: inline-block; padding-inline: 11px; font-size: 13px; font-weight: 500; color: var(--mu); white-space: nowrap; }
 .btn.post-visibility-button:is(:hover, [aria-expanded="true"]):enabled { background: var(--sf3); color: var(--ink); }
 .btn.post-visibility-button > svg:last-child { color: var(--mu); }
 @media (pointer: coarse) { .posts-table button { min-height: 42px; } }
@@ -1623,8 +1624,9 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   .posts-table td:is(:nth-child(2), :nth-child(4)), .posts-table :is(.edited, .post-type, .post-slug) { display: none; }
   .posts-table .post-title { padding-block: 9px; }
   .posts-table td:nth-child(n + 3) :is(.btn, .icon-btn) { width: 42px; height: 42px; padding: 0; justify-content: center; color: var(--mu); }
-  .post-visibility-button .row > span, .post-visibility-button > svg:last-child { display: none; }
-  .post-visibility-button .row svg { width: 17px; height: 17px; }
+  .post-visibility-fixed { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; }
+  :is(.post-visibility-button, .post-visibility-fixed) .row > span, .post-visibility-button > svg:last-child { display: none; }
+  :is(.post-visibility-button, .post-visibility-fixed) .row svg { width: 17px; height: 17px; }
   .new-post { width: 44px; padding: 0; justify-content: center; }
   .new-post span { display: none; }
 }

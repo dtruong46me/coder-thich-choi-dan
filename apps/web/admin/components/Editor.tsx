@@ -138,7 +138,7 @@ export function Editor({
   defaultDate,
 }: {
   post: AdminPost | null;
-  collections: { id: number; name: string }[];
+  collections: { id: number; name: string; private: boolean }[];
   knownTags: string[];
   types: string[];
   /** May add collections and types. */
@@ -450,6 +450,12 @@ export function Editor({
     });
   };
 
+  /** A private collection makes the post private. It stays private when it leaves, until someone changes it. */
+  function setCollection(next?: { id: number; private: boolean }) {
+    setDraft((d) => ({ ...d, collectionId: next?.id ?? null, visibility: next?.private ? "private" : d.visibility }));
+    changed();
+  }
+
   function updateSource(value: string) {
     const title = readSource(value)?.title;
     setDraft((d) => ({ ...d, bodyMd: value, ...(title !== undefined ? { title, ...(!slugTouched && title !== d.title ? { slug: slugify(title) } : {}) } : {}) }));
@@ -468,6 +474,7 @@ export function Editor({
     </div>
   );
   const words = (source?.markdown ?? "").split(/\s+/).filter(Boolean).length;
+  const inPrivate = collections.some((c) => c.id === draft.collectionId && c.private);
   const canChangePrivacy = status !== "published" || canPublish;
 
   return (
@@ -570,7 +577,7 @@ export function Editor({
       </div>
       {error && <p className="notice notice--bad" role="alert">{error}</p>}
       {creating === "collection" && <CollectionDialog onClose={() => setCreating(null)}
-        onSaved={(added) => { setCollections((all) => [...all, added]); set("collectionId", added.id); setCreating(null); }} />}
+        onSaved={(added) => { setCollections((all) => [...all, added]); setCollection(added); setCreating(null); }} />}
       {creating === "type" && <TypeDialog onClose={() => setCreating(null)}
         onSaved={(name) => { setTypes((all) => [...all, name].sort()); set("type", name); setCreating(null); }} />}
       {image && <ImageDialog request={image} onClose={() => setImage(null)} onInsert={insertImage} />}
@@ -679,24 +686,24 @@ export function Editor({
             <div className="field">
               <label htmlFor="coll" className="label">Collection</label>
               <select id="coll" className="input" value={draft.collectionId ?? ""} disabled={!canChangePrivacy}
-                onChange={(e) => e.target.value === NEW ? setCreating("collection") : set("collectionId", e.target.value ? Number(e.target.value) : null)}>
+                onChange={(e) => e.target.value === NEW ? setCreating("collection") : setCollection(collections.find((c) => c.id === Number(e.target.value)))}>
                 <option value="">None</option>
-                {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {collections.map((c) => <option key={c.id} value={c.id}>{c.name}{c.private && " · Private"}</option>)}
                 {canManageLibrary && <option value={NEW} className="option-new">+ New collection…</option>}
               </select>
             </div>
             <div className="field">
               <label htmlFor="vis" className="label">Visibility</label>
-              <select id="vis" className="input" value={draft.visibility} disabled={!canChangePrivacy} onChange={(e) => set("visibility", e.target.value as Visibility)}>
+              <select id="vis" className="input" value={draft.visibility} disabled={!canChangePrivacy || inPrivate} onChange={(e) => set("visibility", e.target.value as Visibility)}>
                 {VISIBILITIES.map((v) => <option key={v} value={v}>{VISIBILITY_LABEL[v]}</option>)}
               </select>
               {(draft.visibility !== "public" || !canChangePrivacy) && (
-                <p className="hint">{canChangePrivacy ? VIS_HELP[draft.visibility] : "Publishing permission is required to change this."}</p>
+                <p className="hint">{!canChangePrivacy ? "Publishing permission is required to change this." : inPrivate ? "Set by its collection, which is private." : VIS_HELP[draft.visibility]}</p>
               )}
-              {draft.visibility === "private" && (
+              {draft.visibility === "private" && draft.type === "diary" && (
                 <label className="check">
                   <input type="checkbox" checked={draft.metaPublic} disabled={!canChangePrivacy} onChange={(e) => set("metaPublic", e.target.checked)} />
-                  <span>Show title and date publicly<small>Used by diary entries.</small></span>
+                  <span>Show title and date publicly</span>
                 </label>
               )}
             </div>

@@ -161,7 +161,9 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
                   <StatusBadge status={p.status} />
                 </td>
                 <td>
-                  <Menu
+                  {p.collectionPrivate ? (
+                    <span className="post-visibility-fixed" title="Set by its collection, which is private"><VisibilityLabel visibility="private" /></span>
+                  ) : <Menu
                     trigger={(trigger) => (
                       <button
                         type="button"
@@ -196,7 +198,7 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
                         </button>
                       ))
                     }
-                  </Menu>
+                  </Menu>}
                 </td>
                 <td><time dateTime={p.updatedAt}>{formatDateTime(p.updatedAt)}</time></td>
                 <td>
