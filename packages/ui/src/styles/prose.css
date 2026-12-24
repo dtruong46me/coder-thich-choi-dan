@@ -197,6 +197,7 @@
   font: 15px/1.65 var(--sans);
   color: var(--ink);
 }
+.callout--note { --tone: var(--info); }
 .callout--tip { --tone: var(--ok); }
 .callout--important { --tone: var(--vio); }
 .callout--warning { --tone: var(--gd); }
