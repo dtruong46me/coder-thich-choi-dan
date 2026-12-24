@@ -54,7 +54,7 @@ export function Shell({ admin, webUrl, counts, children }: Props) {
         <button type="button" className="icon-btn" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(true)}>
           <Icon name="menu" size={18} />
         </button>
-        <Brand name="Coder thích chơi đàn" href="/admin" small />
+        <Brand name="Coder thich choi dan" href="/admin" small />
         <span className="grow" />
         <ThemeToggle />
       </header>
@@ -63,7 +63,7 @@ export function Shell({ admin, webUrl, counts, children }: Props) {
 
       <aside id="admin-sidebar" className="sidebar" data-open={open} aria-label="Admin navigation">
         <div className="sidebar__brand between">
-          <Brand name="Coder thích chơi đàn" href="/admin" small />
+          <Brand name="Coder thich choi dan" href="/admin" small />
           <button type="button" className="icon-btn icon-btn--ghost sidebar__toggle"
             aria-label={toggleLabel} title={toggleLabel} aria-expanded={!collapsed}
             aria-controls="admin-sidebar" onClick={toggleSidebar}>

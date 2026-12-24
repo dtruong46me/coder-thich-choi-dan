@@ -3,14 +3,16 @@
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useId, useRef, useState } from "react";
 import { embedFrame } from "@ctcd/core/embed";
+import type { ImageAlign, ImageWidth } from "@ctcd/core/image-markdown";
 import { TONES, type Block, type Tone } from "@ctcd/core/markdown";
 import { PANEL_COLORS, PANELS, type Panel, type PanelGroup, type PanelRow } from "@ctcd/core/panels";
 import { Icon } from "@ctcd/ui/Icon";
 import { useFeedback } from "@ctcd/ui/feedback";
-import { BlockView, CALLOUT_ICON } from "@ctcd/ui/Prose";
+import { BlockView, CALLOUT_ICON, pictureWidth } from "@ctcd/ui/Prose";
 import { uploadImage } from "@/admin/lib/upload";
 import { MERMAID_SAMPLES } from "./catalog";
 import { Field } from "./Field";
+import { Popover } from "./Popover";
 
 const titleOf = (tone: string) => tone[0].toUpperCase() + tone.slice(1);
 const LANGUAGES = ["text", "bash", "c", "cpp", "css", "go", "html", "java", "javascript", "json", "python", "rust", "sql", "typescript", "tsx", "yaml"];
@@ -269,17 +271,55 @@ export function PanelEditView(props: NodeViewProps) {
   );
 }
 
-export function FigureView({ node, selected, editor, getPos, extension }: NodeViewProps) {
-  const { src, alt, caption } = node.attrs as { src: string; alt: string; caption: string };
-  const edit = () => extension.options.onEdit(getPos()!, { url: src, alt, caption });
+const SIZES: [ImageWidth | null, string][] = [[25, "Small"], [50, "Medium"], [75, "Large"], [null, "Full width"]];
+const ALIGN = [["left", "alignLeft", "Align left"], [null, "alignCenter", "Centre"], ["right", "alignRight", "Align right"]] as const;
+
+/** Picture with a pencil in its top right corner that opens size, alignment, texts and replace. */
+export function FigureView({ node, selected, editor, getPos, extension, updateAttributes, deleteNode }: NodeViewProps) {
+  const { src, alt, caption, width, align } = node.attrs as { src: string; alt: string; caption: string; width: ImageWidth | null; align: ImageAlign | null };
+  const [open, setOpen] = useState(false);
+  const [field, setField] = useState<"alt" | "caption" | null>(null);
+  const pencil = useRef<HTMLButtonElement>(null);
+  const close = () => { setOpen(false); setField(null); };
+  const show = () => {
+    editor.commands.setNodeSelection(getPos()!);
+    setOpen(true);
+  };
   return (
     <NodeViewWrapper className="bk-figure" data-selected={selected || undefined}>
-      <figure contentEditable={false} onDoubleClick={() => editor.isEditable && edit()}>
-        <img src={src} alt={alt} draggable={false} />
+      <figure className="pic" data-align={align ?? undefined} style={pictureWidth(width)} contentEditable={false} onDoubleClick={() => editor.isEditable && show()}>
+        <div className="bk-figure__image">
+          <img src={src} alt={alt} draggable={false} />
+          {editor.isEditable && (
+            <button ref={pencil} type="button" className="bk-pencil" aria-label="Edit image" title="Edit image" aria-expanded={open} onClick={() => (open ? close() : show())}>
+              <Icon name="pencil" size={17} />
+            </button>
+          )}
+        </div>
         {caption && <figcaption>{caption}</figcaption>}
       </figure>
-      {selected && editor.isEditable && (
-        <div className="bk-inline-tools" contentEditable={false}><button type="button" onClick={edit}><Icon name="pencil" size={13} /> Edit image</button></div>
+      {open && editor.isEditable && (
+        <Popover end className="bk-image-tools" role="toolbar" aria-label="Image" anchor={() => pencil.current!.getBoundingClientRect()} onClose={close}>
+          <div className="bk-image-tools__bar">
+            <select aria-label="Image size" value={width ?? ""} onChange={(e) => updateAttributes({ width: e.target.value ? Number(e.target.value) : null })}>
+              {SIZES.map(([value, label]) => <option key={label} value={value ?? ""}>{label}</option>)}
+            </select>
+            {ALIGN.map(([value, icon, label]) => (
+              <button key={icon} type="button" aria-label={label} title={label} aria-pressed={align === value} disabled={!width} onClick={() => updateAttributes({ align: value })}><Icon name={icon} size={17} /></button>
+            ))}
+            <i aria-hidden="true" />
+            <button type="button" aria-label="Alt text" title="Alt text, read out by screen readers" aria-pressed={field === "alt"} onClick={() => setField(field === "alt" ? null : "alt")}>ALT</button>
+            <button type="button" aria-label="Caption" title="Caption below the image" aria-pressed={field === "caption"} onClick={() => setField(field === "caption" ? null : "caption")}><Icon name="caption" size={17} /></button>
+            <button type="button" aria-label="Replace image" title="Replace image" onClick={() => { close(); extension.options.onEdit(getPos()!, { url: src, alt, caption }); }}><Icon name="replace" size={17} /></button>
+            <button type="button" aria-label="Delete image" title="Delete image" onClick={() => { close(); deleteNode(); }}><Icon name="trash" size={17} /></button>
+            <button type="button" aria-label="Close" title="Close" onClick={close}><Icon name="x" size={17} /></button>
+          </div>
+          {field && (
+            <Field key={field} autoFocus maxLength={300} className="input" value={field === "alt" ? alt : caption} aria-label={field === "alt" ? "Alt text" : "Caption"}
+              placeholder={field === "alt" ? "Describe the image for screen readers" : "Text below the image"} onValue={(value) => updateAttributes({ [field]: value })}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) close(); }} />
+          )}
+        </Popover>
       )}
     </NodeViewWrapper>
   );

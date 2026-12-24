@@ -133,6 +133,7 @@ của bài đã đăng có hiệu lực khi lưu. Xem [cách bật upload ảnh]
 | Nhúng video, nhạc | `@[tiêu đề](https://youtu.be/…)` trên một dòng riêng |
 | Mở rộng, tab, cột | `:::details Tiêu đề`, `:::tabs` + `::tab Tên`, `:::columns` + `::column`, kết thúc bằng `:::` |
 
+- Cỡ và căn ảnh: `![mô tả](url "chú thích"){width=50% align=left}`. Cỡ 25%, 50%, 75%; căn left hoặc right, bỏ trống là giữa.
 - Màu chữ: red, orange, gold, green, blue, purple, gray. Màu nền (`bg-`): blue, green, pink, purple. Nền vàng dùng `==`.
 - Khối trực quan: ` ```block:<loại> `, mỗi dòng một mục, các cột cách nhau bằng `|`. Loại: `tree`, `steps`, `levels`,
   `numbers`, `stats`, `cards`, `media`, `donut`, `bars`. Trong `tree`, thụt dòng là cấp con. `# Tên` tạo tab.

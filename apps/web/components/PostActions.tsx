@@ -8,7 +8,9 @@ export function CopyLinkButton() {
   return (
     <button
       type="button"
-      className="btn"
+      className="icon-btn copy-link"
+      aria-label={copied ? "Link copied" : "Copy link"}
+      title="Copy link"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(window.location.href.split("#")[0]);
@@ -17,8 +19,8 @@ export function CopyLinkButton() {
         } catch {}
       }}
     >
-      <Icon name={copied ? "check" : "link"} />
-      {copied ? "Link copied" : "Copy link"}
+      <Icon name={copied ? "check" : "link"} size={17} />
+      <span role="status">{copied ? "Copied" : ""}</span>
     </button>
   );
 }

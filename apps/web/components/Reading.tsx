@@ -45,7 +45,7 @@ export function ReadingProgress({ targetId }: { targetId: string }) {
       frame = 0;
       const rect = el.getBoundingClientRect();
       const total = rect.height - window.innerHeight;
-      const p = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 1;
+      const p = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 0;
       if (bar.current) bar.current.style.transform = `scaleX(${p})`;
     };
     const onScroll = () => {

@@ -1,9 +1,10 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
 
 /** Where the popover belongs, measured again whenever the page moves. */
-export type Anchor = () => { left: number; top: number; bottom: number };
+export type Anchor = () => { left: number; right: number; top: number; bottom: number };
 
 const MAX_HEIGHT = 380;
 const GAP = 8;
@@ -12,9 +13,10 @@ const GAP = 8;
  * Floating box next to `anchor`; on a phone, a sheet across the visible part of the screen.
  * Room is measured with visualViewport because the iOS keyboard covers the page without
  * resizing it. Scrolling moves the box and never closes it: iOS scrolls by itself when the
- * keyboard opens.
+ * keyboard opens. Rendered in <body>, because a container query on an ancestor would become
+ * the reference for position: fixed in some browsers.
  */
-export function Popover({ anchor, onClose, className = "", children, ...rest }: { anchor: Anchor; onClose: () => void } & HTMLAttributes<HTMLDivElement>) {
+export function Popover({ anchor, onClose, end = false, className = "", children, ...rest }: { anchor: Anchor; onClose: () => void; /** Line up the right edges. */ end?: boolean } & HTMLAttributes<HTMLDivElement>) {
   const box = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<CSSProperties>({ visibility: "hidden" });
   const close = useEffectEvent(onClose);
@@ -39,7 +41,7 @@ export function Popover({ anchor, onClose, className = "", children, ...rest }: 
       const above = at.top - top - 6;
       const up = below < 260 && above > below;
       const maxHeight = Math.min(MAX_HEIGHT, Math.max(180, up ? above : below));
-      next = { left: Math.max(left, Math.min(at.left, left + width - el.offsetWidth)), maxHeight, top: up ? at.top - Math.min(content, maxHeight) - 6 : at.bottom + 6 };
+      next = { left: Math.max(left, Math.min(end ? at.right - el.offsetWidth : at.left, left + width - el.offsetWidth)), maxHeight, top: up ? at.top - Math.min(content, maxHeight) - 6 : at.bottom + 6 };
     }
     setStyle((old) => ((["left", "top", "width", "maxHeight"] as const).every((k) => old[k] === next[k]) ? old : next));
   });
@@ -67,5 +69,5 @@ export function Popover({ anchor, onClose, className = "", children, ...rest }: 
     };
   }, []);
 
-  return <div ref={box} {...rest} className={`bk-menu ${className}`} style={style}>{children}</div>;
+  return createPortal(<div ref={box} {...rest} className={`bk-menu ${className}`} style={style}>{children}</div>, document.body);
 }

@@ -1,4 +1,4 @@
-import { readImage } from "./image-markdown";
+import { readImage, type ImageLayout } from "./image-markdown";
 import { parseInline, plainText, safeUrl, type Run } from "./inline";
 import { isPanel, parsePanel, type Panel } from "./panels";
 
@@ -15,7 +15,7 @@ import { isPanel, parsePanel, type Panel } from "./panels";
 //   > [!TIP] Title                GitHub alert (NOTE, TIP, IMPORTANT, WARNING, CAUTION)
 //   - item / 1. item / - [x] task lists, nested by indentation
 //   | a | b |                     table, second line | --- | --- |
-//   ![alt](url "caption")         image
+//   ![alt](url "caption"){width=50% align=left}   image; the braces are optional
 //   @[title](url)                 embedded page or link card
 //   :::details Title … :::        expandable section
 //   :::tabs, ::tab Title … :::    tabs             :::columns, ::column … :::   columns
@@ -38,7 +38,7 @@ export type Block =
   | { kind: "quote"; paragraphs: Run[][] }
   | { kind: "list"; style: ListStyle; start: number; items: ListItem[] }
   | { kind: "table"; align: Align[]; head: Run[][]; rows: Run[][][] }
-  | { kind: "image"; src: string; alt: string; caption: string }
+  | { kind: "image"; src: string; alt: string; caption: string } & ImageLayout
   | { kind: "embed"; url: string; title: string }
   | { kind: "details"; title: string; blocks: Block[] }
   | { kind: "tabs"; tabs: { title: string; blocks: Block[] }[] }
@@ -261,7 +261,7 @@ function parseBlocks(lines: string[], used: Set<string>): Block[] {
 
     const img = readImage(line);
     if (img) {
-      blocks.push({ kind: "image", alt: img.alt, src: safeUrl(img.url), caption: img.caption });
+      blocks.push({ kind: "image", alt: img.alt, src: safeUrl(img.url), caption: img.caption, ...(img.width && { width: img.width }), ...(img.align && { align: img.align }) });
       i++;
       continue;
     }

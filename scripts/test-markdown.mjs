@@ -95,6 +95,8 @@ Root | note
 
 ![alt](/images/a.svg "cap \"q\"")
 
+![small](/images/b.svg){width=50% align=left}
+
 @[Video](https://youtu.be/abcdefgh)
 
 :::details More
