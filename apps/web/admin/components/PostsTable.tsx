@@ -35,7 +35,7 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
   const [coll, setColl] = useState("");
   const [vis, setVis] = useState("");
   const [sort, setSort] = useState("updated");
-  const [filtersOpen, setFiltersOpen] = useState(false); // phones only: wider screens always show them
+  const [filtersOpen, setFiltersOpen] = useState(false); // wide screens always show them
   const [busy, setBusy] = useState<number | null>(null);
   const [refreshing, startRefresh] = useTransition();
 
@@ -124,7 +124,7 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
           ))}
         </select>
         {active > 0 && (
-          <button type="button" className="btn btn--ghost posts-clear" onClick={() => { setType(""); setColl(""); setVis(""); }}>Clear filters</button>
+          <button type="button" className="btn btn--ghost posts-clear" aria-label="Clear filters" title="Clear filters" onClick={() => { setType(""); setColl(""); setVis(""); }}><Icon name="x" size={16} /> <span>Clear filters</span></button>
         )}
       </div>
 
