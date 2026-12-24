@@ -478,11 +478,26 @@ export function Editor({
     if (source) updateSource(writeSource({ ...source, [field]: value }, source.markdown, true));
   };
   const modeTabs = (
-    <div role="radiogroup" aria-label="Editor view" className="segmented">
-      {MODES.map(([m, label]) => (
-        <button key={m} type="button" role="radio" disabled={imageOpen} aria-checked={mode === m} onClick={() => setMode(m)}>{label}</button>
-      ))}
+    <div className="view-tools">
+      <div role="radiogroup" aria-label="Editor view" className="segmented">
+        {MODES.map(([m, label]) => (
+          <button key={m} type="button" role="radio" disabled={imageOpen} aria-checked={mode === m} onClick={() => setMode(m)}>{label}</button>
+        ))}
+      </div>
+      <button ref={panelToggle} type="button" className="panel-toggle" aria-label="Post settings" title="Post settings"
+        aria-expanded={panel ?? true} aria-controls="post-settings" onClick={openPanel}>
+        <PanelIcon />
+      </button>
     </div>
+  );
+  // Shown in the top bar and first in the panel.
+  const collectionSelect = (id: string, none: string, props?: { className: string; "aria-label": string; title: string }) => (
+    <select id={id} className="input" value={draft.collectionId ?? ""} disabled={status === "published" && !canPublish} {...props}
+      onChange={(e) => e.target.value === NEW ? setCreating("collection") : setCollection(collections.find((c) => c.id === Number(e.target.value)))}>
+      <option value="">{none}</option>
+      {collections.map((c) => <option key={c.id} value={c.id}>{c.name}{c.private && " · Private"}</option>)}
+      {canManageLibrary && <option value={NEW} className="option-new">+ New collection…</option>}
+    </select>
   );
   const words = (source?.markdown ?? "").split(/\s+/).filter(Boolean).length;
   const inPrivate = collections.some((c) => c.id === draft.collectionId && c.private);
@@ -496,6 +511,11 @@ export function Editor({
             <Icon name="arrowLeft" />
           </AdminLink>
           <h1 className="mobile-editor-title sr-only">{isNew ? "New post" : "Edit post"}</h1>
+          <div className="head-collection">
+            <Icon name="folder" size={16} />
+            {collectionSelect("head-coll", "No collection", { className: "head-collection__select", "aria-label": "Collection of this post", title: "Change collection" })}
+            <Icon name="chevronDown" size={14} />
+          </div>
           <StatusBadge status={status} />
           <div className="editor-save" aria-live="polite"><SaveIndicator state={state} isNew={isNew} error={error} /></div>
         </div>
@@ -577,10 +597,6 @@ export function Editor({
                   )}
                 </Menu>
           )}
-          <button ref={panelToggle} type="button" className="icon-btn icon-btn--ghost panel-toggle" aria-label="Post settings" title="Post settings"
-            aria-expanded={panel ?? true} aria-controls="post-settings" onClick={openPanel}>
-            <PanelIcon />
-          </button>
         </div>
       </div>
       {error && <p className="notice notice--bad" role="alert">{error}</p>}
@@ -691,12 +707,7 @@ export function Editor({
           <div className="settings-rows">
             <div className="field">
               <label htmlFor="coll" className="label">Collection</label>
-              <select id="coll" className="input" value={draft.collectionId ?? ""} disabled={!canChangePrivacy}
-                onChange={(e) => e.target.value === NEW ? setCreating("collection") : setCollection(collections.find((c) => c.id === Number(e.target.value)))}>
-                <option value="">None</option>
-                {collections.map((c) => <option key={c.id} value={c.id}>{c.name}{c.private && " · Private"}</option>)}
-                {canManageLibrary && <option value={NEW} className="option-new">+ New collection…</option>}
-              </select>
+              {collectionSelect("coll", "None")}
             </div>
             <div className="field">
               <label htmlFor="vis" className="label">Visibility</label>
