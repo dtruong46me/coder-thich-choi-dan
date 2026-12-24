@@ -14,7 +14,7 @@
     "build:web": "npm run build -w @ctcd/web",
     "start:web": "npm run start -w @ctcd/web",
     "preview": "next start apps/web --hostname 127.0.0.1 --port 3100",
-    "test": "node --test --disable-warning=ExperimentalWarning scripts/test-markdown.mjs",
+    "test": "node --test --disable-warning=ExperimentalWarning scripts/test-markdown.mjs scripts/test-terminal.mjs",
     "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/web --noEmit",
     "db:local": "node scripts/local-db.mjs",
     "db:migrate": "node scripts/db.mjs migrate",

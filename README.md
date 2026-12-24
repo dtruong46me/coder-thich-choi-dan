@@ -139,7 +139,12 @@ của bài đã đăng có hiệu lực khi lưu. Xem [cách bật upload ảnh]
   `numbers`, `stats`, `cards`, `media`, `donut`, `bars`. Trong `tree`, thụt dòng là cấp con. `# Tên` tạo tab.
   `icons` và `tiles`: `icon | tiêu đề | mô tả | chữ nhỏ | màu`, tên icon có trong `PANEL_ICONS` (`packages/core/src/panels.ts`).
 
-`npm test` kiểm tra Markdown không đổi khi đi qua editor.
+`npm test` kiểm tra Markdown không đổi khi đi qua editor, và terminal ở trang chủ in đúng như Python thật.
+
+### Terminal ở trang chủ
+
+File ảo nằm trong `apps/web/lib/shell-files.ts`, các lệnh trong `apps/web/lib/shell.ts`. `python -m main` lấy thông tin từ
+Admin → Settings (tên, Intro, Bio, Facts, Topics, link, Currently). Fact hoặc mục Currently có nhãn **Project** hoặc **Building** hiện ở phần Projects.
 
 ## API
 
