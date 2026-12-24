@@ -9,7 +9,7 @@ import { Icon } from "@ctcd/ui/Icon";
 import { Menu } from "@ctcd/ui/Menu";
 import { api } from "@/admin/lib/client";
 import { AdminLink } from "./AdminLink";
-import { StatusBadge, VisibilityLabel } from "./StatusBadge";
+import { StatusBadge, StatusIcon, VisibilityLabel } from "./StatusBadge";
 
 type Tab = "all" | PostStatus;
 const TABS: [Tab, string][] = [
@@ -148,10 +148,12 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
                   <AdminLink href={`/admin/posts/${p.id}`} className="post-title">
                     <b>{p.title || "Untitled"}</b>
                     <small>
+                      {/* On phones this line replaces the status and date columns. */}
+                      <span className="post-brief"><StatusIcon status={p.status} edited={p.hasUnpublishedChanges} />{formatDateTime(p.updatedAt)}</span>
                       {p.hasUnpublishedChanges && <span className="edited">Edits not published yet</span>}
-                      <span>{TYPE_LABEL[p.type]}</span>
+                      <span className={p.collectionName ? "post-type" : undefined}>{TYPE_LABEL[p.type]}</span>
                       {p.collectionName && <span>{p.collectionName}</span>}
-                      <span>/{p.slug}</span>
+                      <span className="post-slug">/{p.slug}</span>
                     </small>
                   </AdminLink>
                 </td>
