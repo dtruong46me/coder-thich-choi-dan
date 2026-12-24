@@ -330,7 +330,7 @@
 .page-lead {
   margin-top: 14px;
   font-family: var(--serif);
-  font-size: 19px;
+  font-size: 18px;
   line-height: 1.55;
   color: var(--mu);
   max-width: 36em;
@@ -1344,7 +1344,7 @@ a.diary-list__row:focus-visible .diary-list__title {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  font: 19px/1.72 var(--serif);
+  font: 18px/1.7 var(--serif);
   color: var(--ink2);
 }
 .about-body .lead {

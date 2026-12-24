@@ -5,3 +5,4 @@ import { Noto_Serif_JP } from "next/font/google";
 const serif = Noto_Serif_JP({ weight: "variable", preload: false, variable: "--font-serif-jp" });
 
 export const japaneseClass = serif.variable;
+export const japaneseFamily = serif.style.fontFamily;
