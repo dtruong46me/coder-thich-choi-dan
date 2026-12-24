@@ -8,7 +8,7 @@ import { PostRow } from "./PostList";
 
 type Sort = "newest" | "oldest" | "longest";
 
-/** Search, tag chips, type/language filters and sorting for the Blog page. */
+/** Search, filters by tag, type and language, and sorting for the Blog page. */
 export function BlogExplorer({
   posts,
   tags,
@@ -32,40 +32,7 @@ export function BlogExplorer({
   const [sort, setSort] = useState<Sort>("newest");
   const [shown, setShown] = useState(pageSize);
 
-  const rail = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
-  const [edges, setEdges] = useState({ left: false, right: false });
-
-  useEffect(() => {
-    const el = rail.current!;
-    const measure = () => {
-      const left = el.scrollLeft > 1;
-      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-      setEdges(prev => prev.left === left && prev.right === right ? prev : { left, right });
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    observer.observe(el.firstElementChild!);
-    el.addEventListener("scroll", measure, { passive: true });
-    return () => {
-      observer.disconnect();
-      el.removeEventListener("scroll", measure);
-    };
-  }, [tags]);
-
-  useEffect(() => {
-    const list = rail.current;
-    const active = list?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
-    if (!list || !active) return;
-    const offset = active.getBoundingClientRect().left - list.getBoundingClientRect().left;
-    if (offset < 48 || offset + active.offsetWidth > list.clientWidth - 48)
-      list.scrollLeft += offset - (list.clientWidth - active.offsetWidth) / 2;
-  }, [tag]);
-
-  const scrollTags = (direction: number) => {
-    const el = rail.current!;
-    el.scrollBy({ left: direction * el.clientWidth * 0.75, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-  };
 
   // keep shareable filters in the URL without navigating
   useEffect(() => {
@@ -140,6 +107,14 @@ export function BlogExplorer({
           ) : <kbd className="kbd">/</kbd>}
         </div>
         <div className="blog-filters">
+          {(tags.length > 0 || tag) && <label>
+            <span className="sr-only">Tag</span>
+            <select className="input" value={tag} onChange={(e) => setTag(e.target.value)}>
+              <option value="">All tags</option>
+              {tag && !tags.some((t) => t.tag === tag) && <option value={tag}>{tag}</option>}
+              {tags.map((t) => <option key={t.tag} value={t.tag}>{t.tag} ({t.count})</option>)}
+            </select>
+          </label>}
           {types.length > 0 && <label>
             <span className="sr-only">Type</span>
             <select className="input" value={type} onChange={(e) => setType(e.target.value)}>
@@ -165,27 +140,6 @@ export function BlogExplorer({
           </label>
         </div>
       </div>
-      <div className="blog-topics" role="group" aria-label="Filter by tag">
-        {edges.left && <button className="topic-arrow topic-arrow--left" type="button" aria-label="Previous tags" onClick={() => scrollTags(-1)}>
-          <Icon name="chevronLeft" size={16} />
-        </button>}
-        <div className="topic-scroll" ref={rail}>
-          <div className="topic-list">
-            <button type="button" className="chip" aria-pressed={!tag} onClick={() => setTag("")}>
-              All <span className="chip__n">{posts.length}</span>
-            </button>
-            {tags.map((t) => (
-              <button key={t.tag} type="button" className="chip" aria-pressed={tag === t.tag} onClick={() => setTag(tag === t.tag ? "" : t.tag)}>
-                #{t.tag} <span className="chip__n">{t.count}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        {edges.right && <button className="topic-arrow topic-arrow--right" type="button" aria-label="More tags" onClick={() => scrollTags(1)}>
-          <Icon name="chevronRight" size={16} />
-        </button>}
-      </div>
-
       <div className="split" style={{ paddingBottom: 24 }}>
         <div className="split__main">
           {visible.slice(0, shown).map((p) => (
