@@ -112,6 +112,8 @@ export type AdminComment = {
   createdAt: string;
 };
 
+export const SPACINGS = ["compact", "normal", "relaxed"] as const;
+export type Spacing = (typeof SPACINGS)[number];
 export type SiteSettings = {
   name: string;
   tagline: string;
@@ -120,6 +122,9 @@ export type SiteSettings = {
   defaultLang: Lang;
   defaultTheme: "dark" | "light";
   postsPerPage: number;
+  /** Space between lines and between paragraphs, the same in every post. */
+  lineSpacing: Spacing;
+  paragraphSpacing: Spacing;
   /** Collection shown as a series card on the Blog page ("" = none). */
   featuredCollection: string;
 };

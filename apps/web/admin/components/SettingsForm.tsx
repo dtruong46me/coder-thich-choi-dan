@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { PERMISSIONS } from "@ctcd/core/auth/roles";
 import { withHomeSettings } from "@ctcd/core/home-settings";
-import type { Permission, Settings, TeamMember, TeamRole } from "@ctcd/core/types";
+import { SPACINGS, type Permission, type Settings, type Spacing, type TeamMember, type TeamRole } from "@ctcd/core/types";
 import { useFeedback } from "@ctcd/ui/feedback";
 import { Icon, type IconName } from "@ctcd/ui/Icon";
+import { proseSpacing } from "@ctcd/ui/spacing";
 import { api } from "@/admin/lib/client";
 import { TeamSettings } from "./TeamSettings";
 import { ProfileLinksForm } from "./ProfileLinksForm";
@@ -116,6 +117,13 @@ export function SettingsForm({ initial, collections, account, members, roles }: 
                 <Field label="Posts per page" hint="Number of posts per page in the Blog list.">
                   <input className="input" type="number" min={1} max={100} value={s.site.postsPerPage} onChange={(e) => set("site", "postsPerPage", Number(e.target.value))} />
                 </Field>
+                {([["lineSpacing", "Line spacing", "Between lines of text, in every post."], ["paragraphSpacing", "Paragraph spacing", "Between paragraphs, in every post."]] as const).map(([key, label, hint]) => (
+                  <Field key={key} label={label} hint={hint}>
+                    <select className="input" value={s.site[key]} onChange={(e) => set("site", key, e.target.value as Spacing)}>
+                      {SPACINGS.map((value) => <option key={value} value={value}>{value[0]!.toUpperCase() + value.slice(1)}</option>)}
+                    </select>
+                  </Field>
+                ))}
                 <Field label="Featured series" hint="Series card above the Blog list.">
                   <select className="input" value={s.site.featuredCollection} onChange={(e) => set("site", "featuredCollection", e.target.value)}>
                     <option value="">None</option>
@@ -330,6 +338,16 @@ function SettingsImpact({ section, settings, webUrl }: { section: SectionId; set
           <span className="settings-preview__label">Site identity</span>
           <span className="settings-preview__brand"><Icon name="music" size={14} /> {site.name}</span>
           <p>{site.description}</p>
+        </div>
+      )}
+      {section === "site" && (
+        <div className="settings-preview">
+          <span className="settings-preview__label">Post spacing</span>
+          <div className="prose prose--compact" style={proseSpacing(site)}>
+            <p>Mỗi tối sau giờ làm, mình ngồi xuống với cây đàn và một cửa sổ terminal.</p>
+            <p>Every post uses this spacing, old and new.</p>
+            <p>こんにちは、<ruby>漢字<rt>かんじ</rt></ruby>。</p>
+          </div>
         </div>
       )}
       {section === "home" && (

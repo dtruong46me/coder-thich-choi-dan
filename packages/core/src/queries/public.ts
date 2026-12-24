@@ -228,6 +228,8 @@ export const DEFAULT_SETTINGS: Settings = {
     defaultLang: "en",
     defaultTheme: "dark",
     postsPerPage: 10,
+    lineSpacing: "normal",
+    paragraphSpacing: "normal",
     featuredCollection: "",
   } satisfies SiteSettings,
   home: DEFAULT_HOME_SETTINGS,

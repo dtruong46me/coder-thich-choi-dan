@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { canCreate, canManageAllContent, hasPermission } from "@ctcd/core/auth/roles";
 import { env } from "@ctcd/core/env";
 import { getAdminPost, listAdminTags, listAdminCollections } from "@ctcd/core/queries/admin";
+import { proseSpacing } from "@ctcd/ui/spacing";
 import { getSettings, listTags } from "@ctcd/core/queries/public";
 import { Editor } from "@/admin/components/Editor";
 import { requireAdmin } from "@/admin/lib/session";
@@ -45,19 +46,21 @@ export default async function EditPostPage({ params }: { params: Params }) {
   );
 
   return (
-    <Editor
-      key={post?.id ?? "new"}
-      post={post}
-      collections={availableCollections.map((c) => ({ id: c.id, name: c.name }))}
-      knownTags={tags}
-      webUrl={env.webUrl}
-      author={settings.profile.handle || settings.profile.author}
-      defaultDate={new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date())}
-      canPublish={hasPermission(admin, "publish_posts")}
-      canDelete={hasPermission(admin, "delete_posts")}
-      canDuplicate={post?.type === "diary" ? canEditDiary : canWriteBlog}
-      canEditBlog={isNew ? canWriteBlog : canEditBlog || post?.type !== "diary"}
-      canEditDiary={canEditDiary}
-    />
+    <div style={{ display: "contents", ...proseSpacing(settings.site) }}>
+      <Editor
+        key={post?.id ?? "new"}
+        post={post}
+        collections={availableCollections.map((c) => ({ id: c.id, name: c.name }))}
+        knownTags={tags}
+        webUrl={env.webUrl}
+        author={settings.profile.handle || settings.profile.author}
+        defaultDate={new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date())}
+        canPublish={hasPermission(admin, "publish_posts")}
+        canDelete={hasPermission(admin, "delete_posts")}
+        canDuplicate={post?.type === "diary" ? canEditDiary : canWriteBlog}
+        canEditBlog={isNew ? canWriteBlog : canEditBlog || post?.type !== "diary"}
+        canEditDiary={canEditDiary}
+      />
+    </div>
   );
 }
