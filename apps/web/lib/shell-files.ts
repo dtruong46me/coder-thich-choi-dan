@@ -139,3 +139,18 @@ export function introduce(data: ShellData): { text: string; kind?: "command" | "
   section("Contact", data.contact);
   return out;
 }
+
+/** Times (ms) at which "hello" is typed, then Enter. New on every call: another speed, another place to hesitate, a quick double l. */
+export function typingRhythm(random: () => number = Math.random): number[] {
+  const between = (low: number, high: number) => low + random() * (high - low);
+  const speed = between(0.7, 1.35);
+  const pause = Math.floor(random() * 4) + 1; // before e, l, l or o
+  let time = between(120, 300);
+  return [0, 1, 2, 3, 4, 5].map((key) => {
+    if (key > 0) {
+      const base = key === 3 ? between(45, 95) : key === 5 ? between(180, 340) : between(80, 190);
+      time += base * speed + (key === pause ? between(180, 480) : 0);
+    }
+    return Math.round(time);
+  });
+}

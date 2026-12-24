@@ -7,7 +7,7 @@ import { FeaturedPost, PostRow, Tag } from "@/components/PostList";
 import { IntentLink } from "@/components/IntentLink";
 import { Terminal } from "@/components/Terminal";
 import { getCollections, getDiary, getPosts, getSettings, getTags } from "@/lib/data";
-import type { ShellData } from "@/lib/shell-files";
+import { typingRhythm, type ShellData } from "@/lib/shell-files";
 
 export default async function HomePage() {
   const [posts, collections, diary, tags, settings] = await Promise.all([getPosts(), getCollections(), getDiary(), getTags(), getSettings()]);
@@ -73,6 +73,7 @@ export default async function HomePage() {
             <Terminal
               data={shellData}
               practicing={practicing}
+              rhythm={typingRhythm()}
             />
           )}
         </section>
