@@ -7,7 +7,7 @@ import test from "node:test";
 registerHooks({
   resolve: (id, context, next) => next(/^\.\.?\/[\w/-]+$/.test(id) ? id + ".ts" : id, context), // app code omits ".ts"
 });
-const { parseMarkdown } = await import("../packages/core/src/markdown.ts");
+const { headings, parseMarkdown } = await import("../packages/core/src/markdown.ts");
 const { toDoc, toMarkdown } = await import("../packages/core/src/editor-doc.ts");
 const { mergeRuns, parseInline, writeInline } = await import("../packages/core/src/inline.ts");
 
@@ -180,4 +180,11 @@ test("any mix of inline styles survives", () => {
     });
     assert.deepEqual(parseInline(writeInline(runs)), mergeRuns(runs), JSON.stringify(runs) + writeInline(runs));
   }
+});
+
+test("the table of contents lists the largest headings used", () => {
+  const list = (md) => headings(parseMarkdown(md)).map((h) => h.text);
+  assert.deepEqual(list("## A\n\n### B\n\n## C"), ["A", "C"]);
+  assert.deepEqual(list("### 問題1\n\n#### 1番\n\n### 問題2"), ["問題1", "問題2"]);
+  assert.deepEqual(list("Only text"), []);
 });

@@ -321,9 +321,11 @@ function parseBlocks(lines: string[], used: Set<string>): Block[] {
   return blocks;
 }
 
-/** Headings for the "In this post" list. */
-export const headings = (blocks: Block[]) =>
-  blocks.flatMap((b) => (b.kind === "h2" ? [{ id: b.id, text: plainText(b.text) }] : []));
+/** Headings for the "In this post" list: those of the largest size the post uses. */
+export function headings(blocks: Block[]) {
+  const level = (["h2", "h3", "h4"] as const).find((kind) => blocks.some((b) => b.kind === kind));
+  return blocks.flatMap((b) => ((b.kind === "h2" || b.kind === "h3" || b.kind === "h4") && b.kind === level ? [{ id: b.id, text: plainText(b.text) }] : []));
+}
 
 // ---------------------------------------------------------------- code highlighting
 

@@ -1,7 +1,7 @@
 /* Post body (rendered Markdown). Used by the public post page and the admin preview. */
 .prose {
   font-family: var(--serif);
-  font-size: 18px;
+  font-size: 17px;
   line-height: var(--prose-line, 1.62); /* both from Settings, see spacing.tsx */
   color: var(--ink2);
   display: flex;
@@ -9,14 +9,14 @@
   gap: var(--prose-gap, 14px);
 }
 .prose--compact {
-  font-size: 16.5px;
+  font-size: 16px;
 }
 /* Images, code, tables and other boxes keep some room even when paragraphs sit close. */
 .prose > :not(p, h1, h2, h3, h4, ul, ol, blockquote, hr) { margin-block: max(0px, 18px - var(--prose-gap, 14px)); }
 .prose h2 {
   margin-top: 18px;
   font-weight: 500;
-  font-size: 28px;
+  font-size: 26px;
   line-height: 1.2;
   color: var(--ink);
   letter-spacing: -0.015em;
@@ -25,16 +25,16 @@
 .prose h3 {
   margin-top: 8px;
   font-weight: 600;
-  font-size: 21px;
+  font-size: 20px;
   line-height: 1.3;
   color: var(--ink);
   scroll-margin-top: 90px;
 }
 @media (max-width: 640px) {
-  .prose { font-size: 17px; }
-  .prose--compact { font-size: 16px; }
-  .prose h2 { font-size: 25px; }
-  .prose h3 { font-size: 20px; }
+  .prose { font-size: 16px; }
+  .prose--compact { font-size: 15px; }
+  .prose h2 { font-size: 23px; }
+  .prose h3 { font-size: 19px; }
 }
 .prose strong {
   color: var(--ink);
@@ -240,7 +240,7 @@ ruby { ruby-align: center; }
 rt { font: 500 0.5em/1.3 var(--sans); color: var(--mu); user-select: none; }
 
 /* ---- lists, tables, containers */
-.prose h4 { font: 600 17px/1.4 var(--sans); color: var(--ink); margin-top: 4px; scroll-margin-top: 90px; }
+.prose h4 { font: 600 16px/1.4 var(--sans); color: var(--ink); margin-top: 4px; scroll-margin-top: 90px; }
 .prose li > :is(ul, ol) { margin-top: 6px; }
 .prose .tasks { list-style: none; padding-left: 0; }
 .prose .tasks > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: baseline; }
