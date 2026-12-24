@@ -2,14 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createShell, HOME, tilde, type Line } from "@/lib/shell";
 import type { ShellData } from "@/lib/shell-files";
 
 const BOOT_COMMAND = "hello";
-/** Typed the way a person does: "he", a pause, a quick "ll", "o", then Enter. Milliseconds before each key. */
-const BOOT_DELAYS = [600, 130, 480, 75, 210, 420];
-
 const Prompt = ({ cwd }: { cwd: string }) => (
   <span>
     <span className="terminal__user">dinhtruong@ctcd</span>
@@ -33,22 +30,28 @@ const Output = ({ line }: { line: Line }) => (
   </div>
 );
 
-export function Terminal({ data, practicing = "" }: { data: ShellData; practicing?: string }) {
+type Props = {
+  data: ShellData;
+  practicing?: string;
+  /** When each key of "hello" is hit, and last when Enter is: milliseconds after the page appears. */
+  rhythm: number[];
+};
+
+export function Terminal({ data, practicing = "", rhythm }: Props) {
   const router = useRouter();
   const shell = useMemo(() => createShell(data, practicing), [data, practicing]);
   const [lines, setLines] = useState<{ id: number; node: ReactNode }[]>([]);
-  const [value, setValue] = useState("");
-  const [history, setHistory] = useState<string[]>([]);
+  const [history, setHistory] = useState<string[]>([BOOT_COMMAND]);
   const [cursor, setCursor] = useState(-1);
-  const [typed, setTyped] = useState(0);
-  const [booting, setBooting] = useState(true);
+  const [greeting, setGreeting] = useState<Line[] | null>(() => shell.run(BOOT_COMMAND, HOME, HOME, []).lines);
+  const [skipped, setSkipped] = useState(false);
   const [cwd, setCwd] = useState(HOME);
   const previousCwd = useRef(HOME);
-  const [caret, setCaret] = useState({ position: 0, scroll: 0, selection: false });
   const nextId = useRef(0);
-  const bootTimer = useRef<number | undefined>(undefined);
   const screen = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const caret = useRef<HTMLSpanElement>(null);
+  const pinned = useRef(true);
   const previousFocus = useRef<HTMLElement | null>(null);
 
   const focusTerminal = useCallback(() => {
@@ -79,6 +82,11 @@ export function Terminal({ data, practicing = "" }: { data: ShellData; practicin
 
   const push = (...nodes: ReactNode[]) => setLines((ls) => [...ls, ...nodes.map((node) => ({ id: nextId.current++, node }))]);
 
+  const clear = () => {
+    setGreeting(null);
+    setLines([]);
+  };
+
   const run = (raw: string) => {
     const command = raw.trim();
     push(<div><Prompt cwd={cwd} /> {command}</div>);
@@ -87,7 +95,7 @@ export function Terminal({ data, practicing = "" }: { data: ShellData; practicin
     const past = [command, ...history].slice(0, 50);
     setHistory(past);
     const result = shell.run(command, cwd, previousCwd.current, past.toReversed());
-    if (result.clear) setLines([]);
+    if (result.clear) clear();
     push(...result.lines.map((line) => <Output line={line} />));
     if (result.cwd !== cwd) {
       previousCwd.current = cwd;
@@ -96,52 +104,53 @@ export function Terminal({ data, practicing = "" }: { data: ShellData; practicin
     if (result.open) router.push(result.open);
   };
 
-  const finishBoot = () => {
-    if (!booting) return;
-    window.clearTimeout(bootTimer.current);
-    setBooting(false);
-    run(BOOT_COMMAND);
+  // The input and its block cursor are moved by hand, not through React state. All reads, then all writes, once
+  // per frame: typing never makes the browser lay the page out twice.
+  const caretFrame = useRef(0);
+  const syncCaret = useCallback(() => {
+    if (caretFrame.current) return;
+    caretFrame.current = requestAnimationFrame(() => {
+      caretFrame.current = 0;
+      const field = input.current;
+      const block = caret.current;
+      if (!field || !block) return;
+      const at = field.selectionStart ?? field.value.length;
+      const scroll = field.scrollLeft;
+      const under = field.value[at] ?? "";
+      const selection = at !== field.selectionEnd;
+      for (const blink of block.getAnimations()) blink.currentTime = 0; // solid while typing
+      block.style.transform = `translate(calc(${at}ch - ${scroll}px), -50%)`;
+      if (block.textContent !== under) block.textContent = under;
+      if (block.hidden !== selection) block.hidden = selection;
+    });
+  }, []);
+  const setValue = (value: string) => {
+    if (!input.current) return;
+    input.current.value = value;
+    input.current.setSelectionRange(value.length, value.length);
+    input.current.scrollLeft = input.current.scrollWidth;
+    syncCaret();
   };
-  const boot = useEffectEvent(finishBoot);
 
   useEffect(() => {
-    let step = 0;
-    const next = () => {
-      step += 1;
-      if (step > BOOT_COMMAND.length) return boot();
-      setTyped(step);
-      bootTimer.current = window.setTimeout(next, BOOT_DELAYS[step]);
-    };
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    bootTimer.current = window.setTimeout(reducedMotion ? () => boot() : next, reducedMotion ? 0 : BOOT_DELAYS[0]);
-    return () => window.clearTimeout(bootTimer.current);
-  }, []);
+    const onSelection = () => { if (document.activeElement === input.current) syncCaret(); };
+    document.addEventListener("selectionchange", onSelection);
+    onSelection(); // typed in before the scripts were ready
+    return () => document.removeEventListener("selectionchange", onSelection);
+  }, [syncCaret]);
 
-  const syncCaret = (element: HTMLInputElement) => {
-    const position = element.selectionStart ?? element.value.length;
-    const scroll = element.scrollLeft;
-    const selection = position !== element.selectionEnd;
-    setCaret((previous) => previous.position === position && previous.scroll === scroll && previous.selection === selection
-      ? previous
-      : { position, scroll, selection });
-  };
-
-  useLayoutEffect(() => {
-    if (input.current) syncCaret(input.current);
-  }, [value]);
-
-  useLayoutEffect(() => {
+  const toBottom = () => {
     const pane = screen.current;
     if (pane) pane.scrollTop = pane.scrollHeight;
-  }, [lines, value, booting]);
+  };
+  useLayoutEffect(toBottom, [lines]);
 
   // Keep the prompt visible after rotation, unless the reader is browsing history.
   useEffect(() => {
     const pane = screen.current!;
-    let pinned = true;
-    const track = () => { pinned = pane.scrollHeight - pane.clientHeight - pane.scrollTop < 2; };
+    const track = () => { pinned.current = pane.scrollHeight - pane.clientHeight - pane.scrollTop < 2; };
     const observer = new ResizeObserver(() => {
-      if (pinned) pane.scrollTop = pane.scrollHeight;
+      if (pinned.current) pane.scrollTop = pane.scrollHeight;
     });
     observer.observe(pane);
     pane.addEventListener("scroll", track, { passive: true });
@@ -153,10 +162,13 @@ export function Terminal({ data, practicing = "" }: { data: ShellData; practicin
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing) return;
+    const { value, selectionStart, selectionEnd } = e.currentTarget;
+    // Typing after scrolling up comes back to the prompt.
+    if (!pinned.current && e.key.length === 1 && !e.ctrlKey && !e.metaKey) toBottom();
     if (e.ctrlKey && e.key.toLowerCase() === "l") {
       e.preventDefault();
-      setLines([]);
-    } else if (e.ctrlKey && e.key.toLowerCase() === "c" && !caret.selection) {
+      clear();
+    } else if (e.ctrlKey && e.key.toLowerCase() === "c" && selectionStart === selectionEnd) {
       e.preventDefault();
       push(<div><Prompt cwd={cwd} /> {value}^C</div>);
       setValue("");
@@ -189,7 +201,7 @@ export function Terminal({ data, practicing = "" }: { data: ShellData; practicin
 
   return (
     <div className="terminal-widget">
-      <section aria-label="Interactive terminal" className="terminal">
+      <section aria-label="Interactive terminal" className="terminal" data-skipped={skipped || undefined}>
         <div className="terminal__bar">
           <span aria-hidden="true" className="terminal__glyph">&gt;_</span>
           <span className="terminal__caption">dinhtruong@ctcd: {tilde(cwd)}</span>
@@ -200,15 +212,20 @@ export function Terminal({ data, practicing = "" }: { data: ShellData; practicin
           if (!window.getSelection()?.isCollapsed) return;
           input.current?.focus({ preventScroll: true });
         }}>
-          {booting && (
-            <div>
-              <Prompt cwd={cwd} /> {BOOT_COMMAND.slice(0, typed)}<span className="terminal__block" aria-hidden="true" />
-            </div>
+          {/* Typed by CSS, so it starts with the first paint instead of waiting for the scripts. */}
+          {greeting && (
+            <>
+              <div>
+                <Prompt cwd={HOME} /> {[...BOOT_COMMAND].map((key, i) => <span key={i} className="terminal__key" style={{ animationDelay: `${rhythm[i]}ms` }}>{key}</span>)}
+                <span className="terminal__block terminal__typing" style={{ animationDelay: `${rhythm.at(-1)}ms` }} aria-hidden="true" />
+              </div>
+              <div className="terminal__late" style={{ animationDelay: `${rhythm.at(-1)}ms` }}>{greeting.map((line, i) => <Output key={i} line={line} />)}</div>
+            </>
           )}
           {lines.map((l) => (
             <div key={l.id}>{l.node}</div>
           ))}
-          <label className="terminal__input-row" data-booting={booting || undefined}>
+          <label className="terminal__input-row terminal__late" style={{ animationDelay: `${rhythm.at(-1)}ms` }}>
             <Prompt cwd={cwd} />
             <span className="sr-only">Terminal command</span>
             <span className="terminal__input-wrap">
@@ -217,25 +234,19 @@ export function Terminal({ data, practicing = "" }: { data: ShellData; practicin
                 className="terminal__input"
                 data-site-terminal=""
                 aria-keyshortcuts="Alt+Enter"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
+                onInput={syncCaret}
                 onKeyDown={onKeyDown}
-                onSelect={(e) => syncCaret(e.currentTarget)}
-                onScroll={(e) => syncCaret(e.currentTarget)}
-                onFocus={(e) => {
-                  finishBoot();
-                  if (screen.current) screen.current.scrollTop = screen.current.scrollHeight;
-                  syncCaret(e.currentTarget);
+                onScroll={syncCaret}
+                onFocus={() => {
+                  setSkipped(true);
+                  toBottom();
+                  syncCaret();
                 }}
                 autoComplete="off"
                 autoCapitalize="off"
                 spellCheck={false}
               />
-              {!caret.selection && (
-                <span className="terminal__block terminal__block--input" aria-hidden="true" style={{ left: `calc(${caret.position}ch - ${caret.scroll}px)` }}>
-                  {value[caret.position]}
-                </span>
-              )}
+              <span ref={caret} className="terminal__block terminal__block--input" aria-hidden="true" />
             </span>
           </label>
         </div>

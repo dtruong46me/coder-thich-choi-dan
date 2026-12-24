@@ -514,11 +514,16 @@
   gap: 8px;
   align-items: center;
 }
-.terminal__input-row[data-booting] {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
+/* The greeting: each key appears at its own time (animation-delay), then the output and the prompt at once. */
+.terminal__key { display: inline-block; width: 0; overflow: hidden; vertical-align: top; animation: terminal-key 0s forwards; }
+.terminal__late { opacity: 0; animation: terminal-late 0s forwards; }
+.terminal__typing { animation: terminal-typed 0s forwards; }
+.terminal[data-skipped] :is(.terminal__key, .terminal__late, .terminal__typing) { animation-delay: 0s !important; }
+@media (prefers-reduced-motion: reduce) { .terminal :is(.terminal__key, .terminal__late, .terminal__typing) { animation-delay: 0s !important; } }
+@keyframes terminal-key { to { width: 1ch; } }
+@keyframes terminal-late { to { opacity: 1; } }
+@keyframes terminal-typed { to { opacity: 0; } }
+.terminal__screen { contain: strict; }
 .terminal__input-wrap {
   position: relative;
   flex: 1;
@@ -545,8 +550,10 @@
   color: var(--console-bg);
   pointer-events: none;
 }
+.terminal__block[hidden] { display: none; }
 .terminal__block--input {
   position: absolute;
+  left: 0;
   top: 50%;
   transform: translateY(-50%);
   line-height: 1.15em;

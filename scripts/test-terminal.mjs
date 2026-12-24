@@ -8,7 +8,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 registerHooks({ resolve: (id, context, next) => next(/^\.\.?\/[\w/-]+$/.test(id) ? id + ".ts" : id, context) });
-const { shellFiles } = await import("../apps/web/lib/shell-files.ts");
+const { shellFiles, typingRhythm } = await import("../apps/web/lib/shell-files.ts");
 const { createShell, HOME } = await import("../apps/web/lib/shell.ts");
 
 const data = {
@@ -64,4 +64,10 @@ test("read-only, and the diary stays closed", () => {
     assert.match(run(input).text, /Traceback[\s\S]*PermissionError: \[Errno 13\]/, input);
     assert.equal(run(input).cwd, HOME);
   }
+});
+
+test("hello is typed differently every time", () => {
+  const all = Array.from({ length: 200 }, () => typingRhythm());
+  assert(new Set(all.map(String)).size > 190);
+  for (const times of all) assert(times.length === 6 && times.every((t, i) => !i || t > times[i - 1]) && times[0] <= 300 && times[5] < 2200, String(times));
 });
