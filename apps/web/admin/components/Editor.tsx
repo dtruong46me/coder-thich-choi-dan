@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { readingMinutes, slugify, VISIBILITY_LABEL } from "@ctcd/core/format";
 import { VISIBILITIES, type AdminPost, type Lang, type PostType, type Visibility } from "@ctcd/core/types";
@@ -71,6 +72,13 @@ const fromPost = (p: AdminPost): Draft => ({
   coverAlt: p.coverAlt,
   coverCaption: p.coverCaption,
 });
+
+const PanelIcon = () => (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+    <rect x="2" y="4" width="20" height="16" rx="3" />
+    <path d="M15 4v16" />
+  </svg>
+);
 
 /** The last option of a list: opens a dialog instead of being chosen. */
 const NEW = "+new";
@@ -180,7 +188,10 @@ export function Editor({
   const [creating, setCreating] = useState<"collection" | "type" | null>(null);
   const [panel, setPanel] = usePanel();
   const panelToggle = useRef<HTMLButtonElement>(null);
-  const closePanel = () => { setPanel(false); panelToggle.current?.focus(); };
+  const panelClose = useRef<HTMLButtonElement>(null);
+  // One button shows at a time, so the focus moves to the other one.
+  const openPanel = () => { flushSync(() => setPanel(true)); panelClose.current?.focus({ preventScroll: true }); };
+  const closePanel = () => { flushSync(() => setPanel(false)); panelToggle.current?.focus({ preventScroll: true }); };
   const imageOpen = image !== null;
 
   function changed() {
@@ -567,11 +578,8 @@ export function Editor({
                 </Menu>
           )}
           <button ref={panelToggle} type="button" className="icon-btn icon-btn--ghost panel-toggle" aria-label="Post settings" title="Post settings"
-            aria-expanded={panel ?? true} aria-controls="post-settings" onClick={() => setPanel(!panel)}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-              <rect x="2" y="4" width="20" height="16" rx="3" />
-              <path d="M15 4v16" />
-            </svg>
+            aria-expanded={panel ?? true} aria-controls="post-settings" onClick={openPanel}>
+            <PanelIcon />
           </button>
         </div>
       </div>
@@ -584,9 +592,6 @@ export function Editor({
       <div className="editor-grid" data-panel={panel === undefined ? undefined : panel ? "open" : "closed"}>
         {/* ------------------------------------------------ writing area */}
         <div className="stack" style={{ gap: 14 }}>
-          <div className="editor-intro"><h1>{isNew ? "New post" : "Edit post"}</h1>
-            {mode !== "visual" && <p className="hint">Fill in the fields between the two --- lines, then write below. Use YYYY-MM-DD for date, or leave date and author blank to use site defaults.</p>}
-          </div>
           <div className="md-editor" data-visual={mode === "visual" || undefined}>
             {mode === "visual" ? (source ? (
               <BlockEditor value={source.markdown} disabled={publishing || imageOpen} tabs={modeTabs}
@@ -624,6 +629,7 @@ export function Editor({
                 disabled={mode === "preview" || imageOpen || publishing}><Icon name="image" size={16} /></button>
               {modeTabs}
             </div>
+            {mode !== "preview" && <p className="md-tip hint">Fill in the fields between the two --- lines, then write below. Use YYYY-MM-DD for date, or leave date and author blank to use site defaults.</p>}
             <div className="md-body" data-mode={mode}>
               {mode !== "preview" && (
                 <textarea
@@ -679,8 +685,8 @@ export function Editor({
         <aside id="post-settings" className="editor-side" aria-label="Post settings" inert={publishing || imageOpen}
           onKeyDown={(e) => { if (e.key === "Escape" && !matchMedia(DOCKED).matches) closePanel(); }}>
           <div className="editor-side__head">
+            <button ref={panelClose} type="button" className="icon-btn icon-btn--ghost" aria-label="Close post settings" title="Close post settings" onClick={closePanel}><PanelIcon /></button>
             <b>Post settings</b>
-            <button type="button" className="icon-btn icon-btn--ghost" aria-label="Close post settings" onClick={closePanel}><Icon name="x" size={16} /></button>
           </div>
           <div className="settings-rows">
             <div className="field">
