@@ -466,27 +466,6 @@
   background: var(--ln);
 }
 .terminal-widget { min-width: 0; }
-.terminal-commands {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  background: #1c1f23;
-  border-top: 1px solid #34383e;
-}
-.terminal-commands button {
-  background: transparent;
-  border: none;
-  border-radius: var(--r-xs);
-  min-height: 34px;
-  padding: 0 9px;
-  color: var(--console-fg);
-  font: 13px var(--mono);
-  white-space: nowrap;
-}
-.terminal-commands button span { color: #85df8d; }
-.terminal-commands button:hover, .terminal-commands button:focus-visible { background: #30353b; }
-.terminal-commands .terminal-focus { margin-left: auto; color: var(--console-muted); }
 .terminal {
   color-scheme: dark;
   --console-bg: #15171a;
@@ -516,7 +495,7 @@
 .terminal__caption { color: var(--console-fg); font-weight: 500; }
 .terminal__screen {
   padding: 16px 18px;
-  height: clamp(288px, 22vw, 330px);
+  height: clamp(333px, 25.5vw, 376px);
   overflow-y: auto;
   scrollbar-width: none;
   cursor: text;
@@ -528,7 +507,7 @@
 .terminal__user { color: #85df8d; font-weight: 700; }
 .terminal__path { color: #80b4ff; font-weight: 700; }
 .terminal__command { color: #8edbe9; }
-.terminal__screen a { color: var(--console-fg); }
+.terminal__screen a { color: var(--console-fg); text-decoration: underline; text-underline-offset: 3px; }
 .terminal__screen a:hover { color: #8edbe9; }
 .terminal__input-row {
   display: flex;
@@ -587,10 +566,6 @@
   .hero__lead { max-width: 62ch; }
   .home-feed { padding-block: 30px; }
 }
-@media (pointer: coarse) {
-  .terminal-focus { display: none; }
-  .terminal-commands button { min-height: 40px; }
-}
 @media (max-width: 520px) {
   .hero { padding-block: 28px; gap: 26px; }
   .hero__eyebrow { margin-bottom: 12px; }
@@ -599,11 +574,7 @@
   .hero__actions .btn { padding-inline: 14px; font-size: 14px; }
   .terminal { font-size: 13px; }
   .terminal__bar { font-size: 11px; padding: 10px 12px; }
-  .terminal__screen { padding: 12px; height: 252px; }
-  .terminal-focus { display: none; }
-  .terminal-commands { gap: 2px; padding: 4px; }
-  .terminal-commands button { flex: 1 0 auto; padding-inline: 5px; }
-  .terminal-commands button span { display: none; }
+  .terminal__screen { padding: 12px; height: 300px; }
 }
 .featured__body:only-child { grid-column: 1 / -1; }
 .featured__body { min-width: 0; overflow-wrap: anywhere; }

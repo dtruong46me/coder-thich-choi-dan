@@ -177,7 +177,7 @@ export function SettingsForm({ initial, collections, account, members, roles }: 
                 </Field>
               </div>
               <ProfileLinksForm links={s.profile.links} onChange={(links) => set("profile", "links", links)} />
-              <Field label="Intro" hint="Opening paragraph on About and the homepage terminal's whoami output.">
+              <Field label="Intro" hint="Opening paragraph on About and the homepage terminal (python -m main).">
                 <textarea className="input" rows={2} value={s.profile.intro} onChange={(e) => set("profile", "intro", e.target.value)} />
               </Field>
               <Field label="Bio" hint="Main text on About. Use an empty line between paragraphs.">

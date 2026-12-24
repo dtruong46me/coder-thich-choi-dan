@@ -1,17 +1,36 @@
 import Link from "next/link";
-import { dayMonth } from "@ctcd/core/format";
+import { dayMonth, isoDate } from "@ctcd/core/format";
+import { visibleProfileLinks } from "@ctcd/core/profile-links";
 import { Icon } from "@ctcd/ui/Icon";
 import { CollectionIcon, collectionHref } from "@/components/CollectionIcon";
 import { FeaturedPost, PostRow, Tag } from "@/components/PostList";
 import { IntentLink } from "@/components/IntentLink";
 import { Terminal } from "@/components/Terminal";
 import { getCollections, getDiary, getPosts, getSettings, getTags } from "@/lib/data";
+import type { ShellData } from "@/lib/shell-files";
 
 export default async function HomePage() {
   const [posts, collections, diary, tags, settings] = await Promise.all([getPosts(), getCollections(), getDiary(), getTags(), getSettings()]);
   const [featured, ...rest] = posts;
   const { site, home, profile, currently } = settings;
   const practicing = currently.items.find((i) => /practic/i.test(i.label))?.value;
+
+  // Shown by the terminal's `python -m main`. Facts named "Project" are listed as projects there.
+  const isProject = (label: string) => /^(projects?|dự án|building)$/i.test(label.trim());
+  const facts = profile.facts.filter((fact) => fact.visible !== false);
+  const now = currently.show ? currently.items : [];
+  const pairs = (rows: { label: string; value: string }[]) => rows.map(({ label, value }): [string, string] => [label, value]);
+  const shellData: ShellData = {
+    site: site.name,
+    siteDescription: site.description,
+    name: profile.fullName || profile.author,
+    about: [profile.intro, ...profile.bio.split(/\n{2,}/)].filter((text) => text.trim()),
+    facts: [...pairs(facts.filter((fact) => !isProject(fact.label))), ...(profile.topics.length ? [["Writes about", profile.topics.join(", ")] as [string, string]] : [])],
+    projects: pairs([...facts, ...now].filter((row) => isProject(row.label))),
+    now: pairs(now.filter((item) => !isProject(item.label))),
+    contact: [...(profile.email ? [["Email", profile.email] as [string, string]] : []), ...pairs(visibleProfileLinks(profile.links).filter((link) => link.service !== "rss").map(({ label, url }) => ({ label, value: url })))],
+    posts: posts.filter((post) => post.type !== "diary").slice(0, 30).map(({ slug, title, excerpt, publishedAt, minutes, collection }) => ({ slug, title, excerpt, date: isoDate(publishedAt), minutes, collection: collection?.name ?? "" })),
+  };
 
   const showActions = home.showLatestPost || home.showCv;
   const useProfile = home.showTerminal && !home.showHeadline && !(home.showIntro && home.intro);
@@ -52,8 +71,7 @@ export default async function HomePage() {
           )}
           {home.showTerminal && (
             <Terminal
-              posts={posts.map(({ slug, title }) => ({ slug, title }))}
-              whoami={profile.intro || profile.author}
+              data={shellData}
               practicing={practicing}
             />
           )}
