@@ -274,7 +274,7 @@ export function PanelEditView(props: NodeViewProps) {
 const SIZES: [ImageWidth | null, string][] = [[25, "Small"], [50, "Medium"], [75, "Large"], [null, "Full width"]];
 const ALIGN = [["left", "alignLeft", "Align left"], [null, "alignCenter", "Centre"], ["right", "alignRight", "Align right"]] as const;
 
-/** Picture with a pencil in its top right corner that opens size, alignment, texts and replace. */
+/** Picture with a pencil in its top right corner. The tools (size, alignment, texts, replace) take its place while open. */
 export function FigureView({ node, selected, editor, getPos, extension, updateAttributes, deleteNode }: NodeViewProps) {
   const { src, alt, caption, width, align } = node.attrs as { src: string; alt: string; caption: string; width: ImageWidth | null; align: ImageAlign | null };
   const [open, setOpen] = useState(false);
@@ -285,13 +285,18 @@ export function FigureView({ node, selected, editor, getPos, extension, updateAt
     editor.commands.setNodeSelection(getPos()!);
     setOpen(true);
   };
+  /** The popover goes 6px below its anchor: end the anchor there, so the tools start where the pencil was. */
+  const corner = () => {
+    const { left, right, top } = pencil.current!.getBoundingClientRect();
+    return { left, right, top, bottom: top - 6 };
+  };
   return (
     <NodeViewWrapper className="bk-figure" data-selected={selected || undefined}>
       <figure className="pic" data-align={align ?? undefined} style={pictureWidth(width)} contentEditable={false} onDoubleClick={() => editor.isEditable && show()}>
         <div className="bk-figure__image">
           <img src={src} alt={alt} draggable={false} />
           {editor.isEditable && (
-            <button ref={pencil} type="button" className="bk-pencil" aria-label="Edit image" title="Edit image" aria-expanded={open} onClick={() => (open ? close() : show())}>
+            <button ref={pencil} type="button" className="bk-pencil" aria-label="Edit image" title="Edit image" aria-expanded={open} onClick={show}>
               <Icon name="pencil" size={17} />
             </button>
           )}
@@ -299,7 +304,7 @@ export function FigureView({ node, selected, editor, getPos, extension, updateAt
         {caption && <figcaption>{caption}</figcaption>}
       </figure>
       {open && editor.isEditable && (
-        <Popover end className="bk-image-tools" role="toolbar" aria-label="Image" anchor={() => pencil.current!.getBoundingClientRect()} onClose={close}>
+        <Popover end className="bk-image-tools" role="toolbar" aria-label="Image" anchor={corner} onClose={close}>
           <div className="bk-image-tools__bar">
             <select aria-label="Image size" value={width ?? ""} onChange={(e) => updateAttributes({ width: e.target.value ? Number(e.target.value) : null })}>
               {SIZES.map(([value, label]) => <option key={label} value={value ?? ""}>{label}</option>)}

@@ -1597,7 +1597,8 @@ body:has(.library-dialog[open]) { overflow: hidden; }
 .bk-figure__image { position: relative; }
 .bk-pencil { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border: 1px solid var(--ln2); border-radius: var(--r-sm); background: var(--sf); color: var(--ink); opacity: 0; transition: opacity 0.15s; }
 .bk-figure:hover .bk-pencil, .bk-figure[data-selected] .bk-pencil, .bk-pencil:focus-visible { opacity: 1; }
-.bk-pencil:hover, .bk-pencil[aria-expanded="true"] { background: var(--sf3); }
+.bk-pencil:hover { background: var(--sf3); }
+.bk-pencil[aria-expanded="true"] { visibility: hidden; }
 @media (hover: none) { .bk-pencil { opacity: 1; width: 42px; height: 42px; } }
 .bk-menu.bk-image-tools { width: auto; gap: 6px; }
 .bk-image-tools__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
