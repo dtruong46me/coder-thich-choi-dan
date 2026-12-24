@@ -103,7 +103,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-md);
   padding: 0;
 }
 .search-btn { width: 40px; }
@@ -477,7 +477,7 @@
 .terminal-commands button {
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   min-height: 34px;
   padding: 0 9px;
   color: var(--console-fg);
@@ -495,7 +495,7 @@
   background: var(--console-bg);
   color: var(--console-fg);
   border: 1px solid #393c42;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   overflow: hidden;
   font: 15px/1.48 var(--mono);
   font-variant-ligatures: none;
@@ -692,7 +692,7 @@
 .post-row__thumb {
   flex: 0 0 clamp(92px, 20vw, 168px);
   aspect-ratio: 4/3;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   overflow: hidden;
   background: var(--sf2);
   margin-top: 4px;
@@ -746,7 +746,7 @@
 .coll-icon {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   display: grid;
   place-items: center;
   background: var(--acs);
@@ -756,7 +756,7 @@
 .coll-icon--lg {
   width: 48px;
   height: 48px;
-  border-radius: 13px;
+  border-radius: var(--r-lg);
 }
 .coll-mini b {
   font-weight: 600;
@@ -788,7 +788,7 @@
 .date-badge {
   width: 54px;
   height: 58px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--gds);
   color: var(--gd);
   display: flex;
@@ -840,7 +840,7 @@
 }
 .search-big input, .blog-filters .input {
   height: 46px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background-color: var(--sf);
   border: 1px solid var(--ln2);
   color: var(--ink);
@@ -889,7 +889,7 @@
   background: var(--sf);
   border: 1px solid var(--ln2);
   color: var(--ink);
-  border-radius: 50%;
+  border-radius: var(--r-sm);
   z-index: 1;
 }
 .topic-arrow:hover { color: var(--ac); border-color: var(--ac); }
@@ -914,7 +914,7 @@
 .chip {
   height: 34px;
   padding: 0 14px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   border: 1px solid var(--ln2);
   background: var(--sf);
   color: var(--ink);
@@ -962,7 +962,7 @@
 .series__n {
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: var(--r-sm);
   display: grid;
   place-items: center;
   font: 11px var(--mono);
@@ -974,7 +974,7 @@
 /* ------------------------------------------------------------- article */
 .copy-link { position: relative; }
 .copy-link span { position: absolute; }
-.copy-link span:not(:empty) { top: calc(100% + 6px); right: 0; padding: 3px 9px; border-radius: 7px; background: var(--sf3); color: var(--ink); font: 500 12px var(--sans); white-space: nowrap; }
+.copy-link span:not(:empty) { top: calc(100% + 6px); right: 0; padding: 3px 9px; border-radius: var(--r-sm); background: var(--sf3); color: var(--ink); font: 500 12px var(--sans); white-space: nowrap; }
 .reading-progress {
   position: fixed;
   left: 0;
@@ -1014,7 +1014,7 @@
 .site-crumbs {
   padding-top: 24px;
 }
-.back-link { display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; padding: 6px 12px 6px 8px; margin-left: -8px; border-radius: var(--r-pill); font: 500 14px var(--sans); color: var(--mu); transition: color 0.15s, background 0.15s; }
+.back-link { display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; padding: 6px 12px 6px 8px; margin-left: -8px; border-radius: var(--r-sm); font: 500 14px var(--sans); color: var(--mu); transition: color 0.15s, background 0.15s; }
 .back-link svg { transition: translate 0.15s; }
 .back-link:hover { color: var(--ink); background: var(--sf2); }
 .back-link:hover svg { translate: -3px 0; }
@@ -1083,7 +1083,7 @@
   gap: 8px;
   height: 40px;
   padding: 0 16px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-md);
   border: 1px solid var(--ln2);
   background: transparent;
   color: var(--ink);
@@ -1351,7 +1351,7 @@
   gap: 18px;
   align-items: center;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   transition: background 0.15s;
 }
 a.diary-list__row:hover,
@@ -1427,7 +1427,7 @@ a.diary-list__row:focus-visible .diary-list__title {
 }
 .topic-chips span {
   padding: 7px 13px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   border: 1px solid var(--ln2);
   font-size: 13.5px;
   background: var(--sf);

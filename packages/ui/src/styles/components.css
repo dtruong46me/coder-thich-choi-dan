@@ -17,7 +17,7 @@
 .brand__mark {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   background: var(--ac);
   color: var(--aci);
   display: grid;
@@ -39,7 +39,7 @@
   gap: 8px;
   height: var(--h);
   padding: 0 16px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-md);
   border: 1px solid var(--ln2);
   background: var(--sf);
   color: var(--ink);
@@ -118,7 +118,7 @@
 .icon-btn {
   width: 38px;
   height: 38px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-md);
   display: inline-grid;
   place-items: center;
   color: var(--ink2);
@@ -165,7 +165,7 @@
   padding: 3px 6px;
   border: 1px solid var(--ln2);
   border-bottom-width: 2px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   background: var(--sf);
   color: var(--mu);
 }
@@ -241,7 +241,7 @@ select.input {
   font-size: 13px;
 }
 .input--pill {
-  border-radius: var(--r-pill);
+  border-radius: var(--r-md);
   background-color: var(--sf);
 }
 .input-icon {
@@ -330,12 +330,12 @@ select.input {
   grid-auto-flow: column;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--sf2);
 }
 .segmented button {
   padding: 8px 6px;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   border: 0;
   background: transparent;
   color: var(--mu);
@@ -374,7 +374,7 @@ select.input {
   gap: 12px;
   align-items: flex-start;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--sf2);
   font-size: 14px;
   color: var(--ink2);
@@ -446,7 +446,7 @@ select.input {
   font-size: 12px;
   line-height: 1;
   padding: 6px 9px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   background: var(--sf2);
   color: var(--ink2);
   white-space: nowrap;
@@ -577,7 +577,7 @@ a.tag:hover {
   padding: 6px;
   background: var(--sf);
   border: 1px solid var(--ln2);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow-lg);
   z-index: 30;
   display: flex;
@@ -594,7 +594,7 @@ a.tag:hover {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -674,7 +674,7 @@ a.tag:hover {
   gap: 10px;
   max-width: min(420px, calc(100vw - 40px));
   padding: 11px 14px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--ink);
   color: var(--bg);
   font-size: 14px;
@@ -703,7 +703,7 @@ a.tag:hover {
 .empty__icon {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   display: grid;
   place-items: center;
   background: var(--sf2);
