@@ -18,6 +18,7 @@ import { TypeDialog } from "./TypeDialog";
 import { ImageDialog, type ImageRequest } from "./ImageDialog";
 import { Field } from "./blocks/Field";
 import { StatusBadge } from "./StatusBadge";
+import { TagInput } from "./TagInput";
 
 const ArticleContent = dynamic(() => import("@ctcd/ui/ArticleContent").then((m) => m.ArticleContent), { ssr: false });
 const BlockEditor = dynamic(() => import("./blocks/BlockEditor"), { ssr: false, loading: () => <div className="bk-page"><span className="spinner" /></div> });
@@ -70,58 +71,6 @@ const fromPost = (p: AdminPost): Draft => ({
   coverAlt: p.coverAlt,
   coverCaption: p.coverCaption,
 });
-
-const VIS_ICON: Record<Visibility, IconName> = { public: "globe", unlisted: "link", private: "lock" };
-
-function VisibilityMenu({ value, disabled, onChange }: {
-  value: Visibility;
-  disabled: boolean;
-  onChange: (value: Visibility) => void;
-}) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  return (
-    <div className="post-audience">
-      <Menu trigger={props => (
-        <button type="button" className="btn btn--sm" ref={trigger} {...props}
-          title={VISIBILITY_LABEL[value]} aria-label={`Post visibility: ${VISIBILITY_LABEL[value]}`} disabled={disabled}
-          onKeyDown={e => {
-            if (["ArrowDown", "ArrowUp"].includes(e.key)) {
-              e.preventDefault();
-              props.onClick();
-            }
-          }}>
-          <Icon name={VIS_ICON[value]} size={15} />
-          <span>{VISIBILITY_LABEL[value]}</span>
-          <Icon name="chevronDown" size={14} />
-        </button>
-      )}>
-        {close => VISIBILITIES.map((v, index) => (
-          <button key={v} type="button" className="menu-item" role="menuitemradio"
-            aria-checked={value === v} autoFocus={value === v} tabIndex={-1}
-            onKeyDown={e => {
-              if (e.key === "Tab") { close(); return; }
-              if (e.key === "Escape") { close(); trigger.current?.focus(); return; }
-              const n = VISIBILITIES.length;
-              const next = ({ ArrowDown: (index + 1) % n, ArrowUp: (index + n - 1) % n,
-                Home: 0, End: n - 1 } as Record<string, number>)[e.key];
-              if (next === undefined) return;
-              e.preventDefault();
-              e.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
-            }}
-            onClick={() => {
-              close();
-              trigger.current?.focus();
-              if (v !== value && !disabled) onChange(v);
-            }}>
-            <Icon name={VIS_ICON[v]} size={16} />
-            <span className="grow">{VISIBILITY_LABEL[v]}</span>
-            {value === v && <Icon name="check" size={16} />}
-          </button>
-        ))}
-      </Menu>
-    </div>
-  );
-}
 
 /** The last option of a list: opens a dialog instead of being chosen. */
 const NEW = "+new";
@@ -217,7 +166,6 @@ export function Editor({
   const [error, setError] = useState("");
   const [slugTouched, setSlugTouched] = useState(!!post && (!!post.publishedAt || post.slug !== slugify(post.title)));
   const [mode, setMode] = useState<Mode>("visual");
-  const [tagDraft, setTagDraft] = useState("");
   const [publishing, setPublishing] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const saving = useRef<Promise<boolean> | null>(null);
@@ -502,12 +450,6 @@ export function Editor({
     });
   };
 
-  const addTag = (raw: string) => {
-    const t = slugify(raw);
-    if (t && !draft.tags.includes(t)) set("tags", [...draft.tags, t]);
-    setTagDraft("");
-  };
-
   function updateSource(value: string) {
     const title = readSource(value)?.title;
     setDraft((d) => ({ ...d, bodyMd: value, ...(title !== undefined ? { title, ...(!slugTouched && title !== d.title ? { slug: slugify(title) } : {}) } : {}) }));
@@ -545,8 +487,6 @@ export function Editor({
               <Icon name="eye" size={14} /> <span>Open on site</span>
             </a>
           )}
-          <VisibilityMenu value={draft.visibility} disabled={!canChangePrivacy || publishing}
-            onChange={v => set("visibility", v)} />
           <div className="post-buttons">
             <button type="button" className="btn btn--sm btn--primary" disabled={publishing || imageOpen}
               onClick={() => canPublish ? publish() : save()}>
@@ -638,7 +578,7 @@ export function Editor({
         {/* ------------------------------------------------ writing area */}
         <div className="stack" style={{ gap: 14 }}>
           <div className="editor-intro"><h1>{isNew ? "New post" : "Edit post"}</h1>
-            <p className="hint">{mode === "visual" ? "Type / for blocks, or select text to format it. Leave date and author blank to use site defaults." : "Fill in the fields between the two --- lines, then write below. Use YYYY-MM-DD for date, or leave date and author blank to use site defaults."}</p>
+            {mode !== "visual" && <p className="hint">Fill in the fields between the two --- lines, then write below. Use YYYY-MM-DD for date, or leave date and author blank to use site defaults.</p>}
           </div>
           <div className="md-editor" data-visual={mode === "visual" || undefined}>
             {mode === "visual" ? (source ? (
@@ -722,7 +662,7 @@ export function Editor({
               <span>
                 {words} words · {readingMinutes(source?.markdown ?? "")} min read
               </span>
-              <span>{mode === "visual" ? "Type / for blocks" : "Markdown"} · Ctrl/⌘ + S to save</span>
+              <span>Ctrl/⌘ + S to save</span>
             </div>
           </div>
         </div>
@@ -762,39 +702,7 @@ export function Editor({
             </div>
             <div className="field">
               <label htmlFor="tag-input" className="label">Tags</label>
-              <div className="tag-input">
-                {draft.tags.map((t) => (
-                  <span key={t} className="tag-chip">
-                    <span className="tag__hash">#</span>
-                    {t}
-                    <button type="button" aria-label={`Remove tag ${t}`} onClick={() => set("tags", draft.tags.filter((x) => x !== t))}>
-                      <Icon name="x" size={11} stroke={2.6} />
-                    </button>
-                  </span>
-                ))}
-                <input
-                  id="tag-input"
-                  list="known-tags"
-                  placeholder="Add a tag"
-                  title="Press Enter or comma to add"
-                  value={tagDraft}
-                  onChange={(e) => setTagDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === ",") {
-                      e.preventDefault();
-                      addTag(tagDraft);
-                    } else if (e.key === "Backspace" && !tagDraft && draft.tags.length) {
-                      set("tags", draft.tags.slice(0, -1));
-                    }
-                  }}
-                  onBlur={() => tagDraft && addTag(tagDraft)}
-                />
-                <datalist id="known-tags">
-                  {knownTags.filter((t) => !draft.tags.includes(t)).map((t) => (
-                    <option key={t} value={t} />
-                  ))}
-                </datalist>
-              </div>
+              <TagInput id="tag-input" value={draft.tags} known={knownTags} onChange={(tags) => set("tags", tags)} />
             </div>
             <div className="field">
               <label htmlFor="type" className="label">Type</label>
