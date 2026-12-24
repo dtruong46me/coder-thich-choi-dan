@@ -84,16 +84,31 @@ export async function checkLoginCode(address: string, code: string, browser: str
 const escapeHtml = (value: string) => value.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function message(code: string, siteName: string) {
-  const note = `It works once and expires in ${CODE_MINUTES} minutes. Enter it only on ${new URL(env.webUrl).host}.`;
-  const ignore = "If you did not try to sign in, ignore this email. Nobody can sign in without the code.";
+  const host = new URL(env.webUrl).host;
+  const name = escapeHtml(siteName);
+  const intro = `Enter this code on ${host} to sign in:`;
+  const expiry = `The code expires in ${CODE_MINUTES} minutes and works once.`;
+  const ignore = "If you did not ask for it, you can ignore this email.";
+  // Tables and inline styles: mail apps drop most other CSS.
+  const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
   return {
     subject: `${code} is your ${siteName.replace(/\s+/g, " ")} sign-in code`,
-    text: `Your sign-in code: ${code}\n\n${note}\n\n${ignore}\n`,
-    html: `<div style="max-width:440px;margin:0 auto;padding:24px;font:16px/1.6 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1f1b16">
-<p style="margin:0 0 6px">Your ${escapeHtml(siteName)} sign-in code:</p>
-<p style="margin:0 0 18px;padding:14px 0;border:1px solid #ddd3c4;border-radius:8px;text-align:center;font:700 32px/1.2 Consolas,Menlo,monospace;letter-spacing:8px">${code}</p>
-<p style="margin:0 0 10px">${escapeHtml(note)}</p>
-<p style="margin:0;color:#75695b;font-size:14px">${ignore}</p>
-</div>`,
+    text: `${intro}\n\n${code}\n\n${expiry}\n${ignore}\n\n${siteName}\n${env.webUrl}\n`,
+    html: `<!doctype html>
+<html lang="en"><body style="margin:0;padding:0;background:#f5f0e8">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f0e8"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:460px;background:#fffdf8;border:1px solid #e4dacb;border-radius:12px;${font};color:#1f1a15">
+<tr><td style="padding:24px 28px 18px;border-bottom:1px solid #eee6d9">
+<img src="${env.webUrl}/apple-icon.png" width="28" height="28" alt="" style="vertical-align:middle;border-radius:6px"><span style="vertical-align:middle;padding-left:10px;font-size:16px;font-weight:600">${name}</span>
+</td></tr>
+<tr><td style="padding:26px 28px 28px;font-size:15px;line-height:1.6">
+<p style="margin:0">${escapeHtml(intro)}</p>
+<p style="margin:20px 0;padding:18px 0;background:#f5f0e8;border-radius:8px;text-align:center;font-size:34px;line-height:1.2;font-weight:700;letter-spacing:6px;text-indent:6px">${code}</p>
+<p style="margin:0">${expiry}</p>
+<p style="margin:14px 0 0;font-size:13px;color:#7a6e60">${ignore}</p>
+</td></tr></table>
+<p style="margin:18px 0 0;${font};font-size:12px"><a href="${env.webUrl}" style="color:#7a6e60">${host}</a></p>
+</td></tr></table>
+</body></html>`,
   };
 }
