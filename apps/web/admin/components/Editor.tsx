@@ -25,7 +25,7 @@ const ArticleContent = dynamic(() => import("@ctcd/ui/ArticleContent").then((m) 
 const BlockEditor = dynamic(() => import("./blocks/BlockEditor"), { ssr: false, loading: () => <div className="bk-page"><span className="spinner" /></div> });
 
 type Mode = "visual" | "write" | "split" | "preview";
-const MODES: [Mode, string][] = [["visual", "Editor"], ["write", "Markdown"], ["split", "Split"], ["preview", "Preview"]];
+const MODES: [Mode, string, IconName][] = [["visual", "Editor", "pencil"], ["write", "Markdown", "markdown"], ["split", "Split", "split"], ["preview", "Preview", "eye"]];
 
 type Draft = {
   title: string;
@@ -480,9 +480,21 @@ export function Editor({
   const modeTabs = (
     <div className="view-tools">
       <div role="radiogroup" aria-label="Editor view" className="segmented">
-        {MODES.map(([m, label]) => (
-          <button key={m} type="button" role="radio" disabled={imageOpen} aria-checked={mode === m} onClick={() => setMode(m)}>{label}</button>
+        {MODES.map(([m, label, icon]) => (
+          <button key={m} type="button" role="radio" aria-label={label} title={label} disabled={imageOpen} aria-checked={mode === m} onClick={() => setMode(m)}><Icon name={icon} size={16} /></button>
         ))}
+      </div>
+      {/* The same choice behind one button, on screens too narrow for all four. */}
+      <div className="view-menu">
+        <Menu trigger={(t) => (
+          <button type="button" aria-label="Change editor view" title="Change editor view" disabled={imageOpen} {...t}>
+            <Icon name={MODES.find(([m]) => m === mode)![2]} size={16} /><Icon name="chevronDown" size={12} />
+          </button>
+        )}>
+          {(close) => MODES.map(([m, label, icon]) => (
+            <button key={m} type="button" className="menu-item" aria-current={mode === m || undefined} onClick={() => { close(); setMode(m); }}><Icon name={icon} /> {label}</button>
+          ))}
+        </Menu>
       </div>
       <button ref={panelToggle} type="button" className="panel-toggle" aria-label="Post settings" title="Post settings"
         aria-expanded={panel ?? true} aria-controls="post-settings" onClick={openPanel}>
@@ -521,7 +533,7 @@ export function Editor({
         <div className="row-wrap post-actions">
           {!isNew && (
             <a href={`${webUrl}/blog/${draft.slug}`} target="_blank" rel="noopener" className="btn btn--sm open-post" aria-label="Open on site">
-              <Icon name="eye" size={14} /> <span>Open on site</span>
+              <Icon name="external" size={14} /> <span>Open on site</span>
             </a>
           )}
           <div className="post-buttons">
@@ -634,15 +646,15 @@ export function Editor({
               </>
             )) : <>
             <div role="toolbar" aria-label="Formatting" className="md-toolbar">
-              <div className="format-tools">
+              <div className="tool-strip format-tools">
                 {TOOLS.map((t) => (
                   <button key={t.label} type="button" aria-label={t.label} title={t.label} onClick={() => applyTool(t)} disabled={mode === "preview" || imageOpen || publishing}>
                     <Icon name={t.icon} size={15} />
                   </button>
                 ))}
+                <button type="button" title="Insert or edit image" aria-label="Image" aria-haspopup="dialog" onClick={() => chooseImage("body")}
+                  disabled={mode === "preview" || imageOpen || publishing}><Icon name="image" size={16} /></button>
               </div>
-              <button type="button" title="Insert or edit image" aria-label="Image" aria-haspopup="dialog" onClick={() => chooseImage("body")}
-                disabled={mode === "preview" || imageOpen || publishing}><Icon name="image" size={16} /></button>
               {modeTabs}
             </div>
             {mode !== "preview" && <p className="md-tip hint">Fill in the fields between the two --- lines, then write below. Use YYYY-MM-DD for date, or leave date and author blank to use site defaults.</p>}

@@ -21,6 +21,13 @@ const paths = {
       <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
     </>
   ),
+  markdown: <path d="M2 17V7l4.5 5L11 7v10M18 7v10M14.5 13.5 18 17l3.5-3.5" />,
+  split: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M12 4v16M6 9h3M6 13h3" />
+    </>
+  ),
   database: (
     <>
       <ellipse cx="12" cy="5" rx="9" ry="3" />
