@@ -411,22 +411,6 @@ body {
   font: 12px var(--mono);
   color: var(--mu);
 }
-.edited {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: var(--gd);
-  margin-top: 3px;
-}
-.cell-note {
-  font-size: 12.5px;
-  color: var(--mu);
-}
-.btn.post-visibility-button {
-  width: 120px;
-  justify-content: space-between;
-}
 .cell-mono {
   font: 12.5px var(--mono);
   color: var(--mu);
@@ -1341,36 +1325,26 @@ body:has(.library-dialog[open]) { overflow: hidden; }
 
 /* Keep viewport-positioned menus anchored below the split button when sticky. */
 .editor-head:has([aria-expanded="true"]) { backdrop-filter: none; background: var(--bg); }
-.posts-table { min-width: 880px; }
-@media (max-width: 1220px) {
-  .posts-table, .posts-table tbody { display: block; min-width: 0; }
-  .posts-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .posts-table tbody tr {
-    display: grid;
-    grid-template-columns: minmax(0,1fr) auto 42px;
-    grid-template-areas: "title title actions" "collection visibility visibility" "updated status status";
-    align-items: center;
-    padding: 12px 14px;
-    gap: 8px;
-    border-bottom: 1px solid var(--ln);
-  }
-  .posts-table tbody tr:last-child { border-bottom: 0; }
-  .posts-table tbody tr td { padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
-  .posts-table td:nth-child(1) { grid-area: title; }
-  .posts-table td:nth-child(2) { grid-area: collection; }
-  .posts-table td:nth-child(3) { grid-area: status; justify-self: end; }
-  .posts-table td:nth-child(4) { grid-area: visibility; justify-self: end; }
-  .posts-table td:nth-child(5) { grid-area: updated; white-space: normal; }
-  .posts-table td:nth-child(6) { grid-area: actions; }
-  .posts-table button { min-height: 42px; }
-  .toolbar .input { max-width: 100%; }
-}
-@media (min-width: 670px) and (max-width: 1220px) {
-  .posts-table tbody tr {
-    grid-template-columns: minmax(0,1fr) auto auto 42px;
-    grid-template-areas: "title status visibility actions" "collection updated updated updated";
-  }
-}
+/* Posts: the title leads, one quiet line of details below it, the rest in fixed columns. */
+.posts-table { table-layout: fixed; }
+.posts-table th:nth-child(2) { width: 122px; }
+.posts-table th:nth-child(3) { width: 136px; }
+.posts-table th:nth-child(4) { width: 122px; }
+.posts-table th:nth-child(5) { width: 58px; }
+.posts-table td { padding-block: 10px; }
+.posts-table .post-title { gap: 3px; min-width: 0; }
+.posts-table .post-title b { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.posts-table .post-title small { font: 13px/1.5 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.posts-table .post-title small span + span::before { content: "·"; margin: 0 7px; color: var(--mu); }
+.posts-table .edited { color: var(--gd); }
+.posts-table time { font-size: 13px; color: var(--mu); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.posts-table :is(td, th):nth-child(3) { padding-left: 4px; }
+.posts-table th:nth-child(3) { padding-left: 14px; }
+.btn.post-visibility-button { padding-inline: 10px; font-weight: 500; color: var(--ink2); }
+.btn.post-visibility-button:is(:hover, [aria-expanded="true"]):enabled { background: var(--sf3); color: var(--ink); }
+.btn.post-visibility-button > svg:last-child { color: var(--mu); }
+@media (pointer: coarse) { .posts-table button { min-height: 42px; } }
+.toolbar .input { max-width: 100%; }
 
 /* Image picker for Markdown and covers */
 .image-picker {
@@ -1601,17 +1575,24 @@ body:has(.library-dialog[open]) { overflow: hidden; }
   .posts-toolbar select { width: 100%; }
   .posts-toolbar:not([data-open]) :is(select, .posts-clear) { display: none; }
   .posts-clear { grid-column: 1 / -1; }
+  .posts-table, .posts-table tbody { display: block; }
+  .posts-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .posts-table tbody tr {
+    display: grid;
     grid-template-columns: auto auto minmax(0, 1fr) 42px;
-    grid-template-areas: "title title title actions" "collection collection collection collection" "status visibility updated updated";
-    gap: 6px 8px;
-    padding: 10px 12px 12px 14px;
+    grid-template-areas: "title title title actions" "status visibility updated updated";
+    align-items: center;
+    gap: 4px 6px;
+    padding: 10px 12px 8px 14px;
+    border-bottom: 1px solid var(--ln);
   }
-  .posts-table td:nth-child(2) .cell-note, .posts-table td[data-empty] { display: none; }
-  .posts-table td:nth-child(2) { font-size: 13px; color: var(--mu); }
-  .posts-table td:nth-child(3) { justify-self: start; }
-  .posts-table td:nth-child(5) { justify-self: end; font-size: 11.5px; }
-  .posts-table .post-visibility-button { width: auto; min-height: 34px; padding: 0 10px; font-size: 12.5px; }
+  .posts-table tbody tr:last-child { border-bottom: 0; }
+  .posts-table tbody tr td { padding: 0; border: 0; min-width: 0; }
+  .posts-table td:nth-child(1) { grid-area: title; }
+  .posts-table td:nth-child(2) { grid-area: status; }
+  .posts-table td:nth-child(3) { grid-area: visibility; }
+  .posts-table td:nth-child(4) { grid-area: updated; justify-self: end; }
+  .posts-table td:nth-child(5) { grid-area: actions; align-self: start; }
 }
 
 /* ---- image tools */
