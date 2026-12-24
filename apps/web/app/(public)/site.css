@@ -1497,28 +1497,20 @@ a.diary-list__row:focus-visible .diary-list__title {
   .header-tools .icon-btn, .header-tools .search-btn { width: 36px; }
 }
 
-/* ---- page scrollbar: a guitar neck. The track is a string over frets, the thumb slides along it. */
+/* ---- page scrollbar: a slim grey bar with no track, a little stronger under the pointer. */
 @media (any-pointer: fine) and (forced-colors: none) {
   @supports selector(::-webkit-scrollbar) {
-    :root::-webkit-scrollbar { width: 16px; }
-    :root::-webkit-scrollbar-button { display: none; }
-    :root::-webkit-scrollbar-track {
-      background:
-        linear-gradient(90deg, transparent 7.5px, color-mix(in srgb, var(--gd) 60%, transparent) 7.5px 8.5px, transparent 8.5px),
-        repeating-linear-gradient(180deg, transparent 0 62px, var(--ln2) 62px 64px),
-        var(--bg-elev);
-      border-left: 1px solid var(--ln);
-    }
+    :root::-webkit-scrollbar { width: 13px; }
+    :root::-webkit-scrollbar-track { background: transparent; }
     :root::-webkit-scrollbar-thumb {
-      min-height: 56px;
-      border: 4px solid transparent;
-      border-radius: 16px;
-      background: linear-gradient(180deg, var(--ac), var(--gd)) padding-box;
+      min-height: 48px;
+      border: 3px solid transparent;
+      border-radius: 13px;
+      background: color-mix(in srgb, var(--mu) 60%, transparent) padding-box;
     }
-    :root::-webkit-scrollbar-thumb:hover { border-width: 3px; }
-    :root::-webkit-scrollbar-thumb:active { background: var(--ac) padding-box; }
+    :root::-webkit-scrollbar-thumb:is(:hover, :active) { background-color: var(--mu); }
   }
   @supports not selector(::-webkit-scrollbar) {
-    :root { scrollbar-color: var(--ac) var(--bg-elev); }
+    :root { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--mu) 60%, transparent) transparent; }
   }
 }
