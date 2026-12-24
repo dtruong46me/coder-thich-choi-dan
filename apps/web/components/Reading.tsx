@@ -72,31 +72,43 @@ export function TocMenu({ items }: { items: Items }) {
   );
 }
 
-/** Thin bar at the top of the window showing how far through the article you are. */
+/**
+ * Thin bar at the top of the window showing how far through the article you are.
+ * CSS ties it to the scroll position (site.css), so it moves with the finger even when scripts are busy.
+ * Scripts only say how much of the page comes after the article, and move the bar in browsers without that CSS.
+ */
 export function ReadingProgress({ targetId }: { targetId: string }) {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = document.getElementById(targetId);
-    if (!el) return;
+    const article = document.getElementById(targetId);
+    const element = bar.current;
+    if (!article || !element) return;
+    const page = document.documentElement;
+    const inCss = CSS.supports("animation-timeline: scroll()");
+    let end = 0;
     let frame = 0;
-    const update = () => {
+    const move = () => {
       frame = 0;
-      const rect = el.getBoundingClientRect();
-      const total = rect.height - window.innerHeight;
-      const p = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 0;
-      if (bar.current) bar.current.style.transform = `scaleX(${p})`;
+      element.style.transform = `scaleX(${Math.min(1, Math.max(0, window.scrollY / end))})`;
     };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+    const onScroll = () => { frame ||= requestAnimationFrame(move); };
+    // Measured when sizes change, never while scrolling. clientHeight ignores the phone's collapsing address bar.
+    const measure = () => {
+      const bottom = article.getBoundingClientRect().bottom + window.scrollY;
+      end = bottom - page.clientHeight;
+      element.hidden = end <= 0; // the whole article fits on the screen
+      element.style.setProperty("--after", `${Math.max(0, Math.round(page.scrollHeight - bottom))}px`);
+      if (!inCss) onScroll();
     };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    const observer = new ResizeObserver(measure);
+    observer.observe(article);
+    observer.observe(document.body);
+    if (!inCss) window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      observer.disconnect();
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
       cancelAnimationFrame(frame);
     };
   }, [targetId]);
-  return <div ref={bar} className="reading-progress" aria-hidden="true" />;
+  return <div ref={bar} className="reading-progress" aria-hidden="true" hidden />;
 }

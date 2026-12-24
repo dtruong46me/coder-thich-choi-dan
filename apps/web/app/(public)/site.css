@@ -927,7 +927,16 @@
   transform-origin: left;
   width: 100%;
   transform: scaleX(0);
+  will-change: transform;
 }
+@supports (animation-timeline: scroll()) {
+  .reading-progress {
+    animation: reading-progress auto linear both !important; /* not switched off by reduced motion: it only moves when the reader does */
+    animation-timeline: scroll(root) !important;
+    animation-range: 0px calc(100% - var(--after, 0px)) !important;
+  }
+}
+@keyframes reading-progress { to { transform: scaleX(1); } }
 .preview-banner {
   margin-top: 24px;
 }
