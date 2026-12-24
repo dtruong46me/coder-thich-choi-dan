@@ -17,8 +17,8 @@ import { connect, isLocalUrl, loadEnv, redact, root } from "./lib/env.mjs";
 loadEnv();
 
 // Tables in foreign-key order (parents first).
-const TABLES = ["collections", "tags", "posts", "published_posts", "post_tags", "comments", "likes", "settings", "team_owner", "team_roles", "team_members", "sessions"];
-const SERIAL_TABLES = ["collections", "tags", "posts", "comments"];
+const TABLES = ["collections", "tags", "post_types", "posts", "published_posts", "post_tags", "comments", "likes", "settings", "team_owner", "team_roles", "team_members", "sessions"];
+const SERIAL_TABLES = ["collections", "tags", "post_types", "posts", "comments"];
 
 const [command, ...rest] = process.argv.slice(2);
 const flags = new Set(rest.filter((a) => a.startsWith("--")));
@@ -114,6 +114,9 @@ function flattenImportedCollections(collections) {
   });
 }
 
+// Exports from before migration 010 have these ids instead of names.
+const OLD_TYPES = { article: "Technical article", tutorial: "Tutorial", essay: "Personal essay", note: "Note" };
+
 function normalizeImportedTables(tables) {
   const posts = tables.posts ?? [];
   const liveVersions = new Map(posts.map((post) => [post.id, post.live_version]));
@@ -123,7 +126,7 @@ function normalizeImportedTables(tables) {
   return {
     ...tables,
     collections: flattenImportedCollections(tables.collections ?? []),
-    posts: posts.map(({ live_version, ...post }) => post),
+    posts: posts.map(({ live_version, ...post }) => ({ ...post, type: (!tables.post_types && OLD_TYPES[post.type]) || post.type })),
     published_posts: published,
   };
 }
@@ -137,7 +140,7 @@ async function load(client, data, replace) {
   }
   await client.query("BEGIN");
   try {
-    const importedTables = TABLES.filter((table) => !["team_owner", "team_roles", "team_members"].includes(table) || data.tables[table] !== undefined);
+    const importedTables = TABLES.filter((table) => !["post_types", "team_owner", "team_roles", "team_members"].includes(table) || data.tables[table] !== undefined);
     await client.query(`TRUNCATE ${importedTables.join(", ")} RESTART IDENTITY CASCADE`);
     if (!tables.team_roles && tables.team_members?.length) {
       const editor = ["write_posts", "manage_posts", "publish_posts", "delete_posts", "private_posts", "read_diary", "manage_diary"];

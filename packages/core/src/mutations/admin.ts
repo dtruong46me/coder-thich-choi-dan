@@ -11,7 +11,6 @@ import { getSettings } from "../queries/public";
 import {
   COLLECTION_ICONS,
   COMMENT_STATUSES,
-  POST_TYPES,
   VISIBILITIES,
   type AdminUser,
   type CommentStatus,
@@ -76,12 +75,23 @@ const POST_FIELDS: Record<string, [column: string, parse: (v: unknown) => unknow
   coverUrl: ["cover_url", (v) => url(v, "Cover image")],
   coverAlt: ["cover_alt", (v) => str(v, "Cover alt text", { max: 300 })],
   coverCaption: ["cover_caption", (v) => str(v, "Cover caption", { max: 300 })],
-  type: ["type", (v) => oneOf(v, POST_TYPES, "Type")],
+  type: ["type", (v) => str(v, "Type", { max: 40 })],
   lang: ["lang", (v) => oneOf(v, ["vi", "en"] as const, "Language")],
   visibility: ["visibility", (v) => oneOf(v, VISIBILITIES, "Visibility")],
   metaPublic: ["meta_public", (v) => bool(v, "Show title and date")],
   collectionId: ["collection_id", (v) => (v === null || v === "" ? null : int(v, "Collection", { min: 1 }))],
 };
+
+/** Names from before types were editable, still sent by editors opened back then. */
+const OLD_TYPES: Record<string, string> = { article: "Technical article", tutorial: "Tutorial", essay: "Personal essay", note: "Note" };
+
+/** The type as it is stored. Locked, so that a rename cannot leave this post behind. */
+async function knownType(value: string, db: Queryable): Promise<string> {
+  if (value === "" || value === "diary") return value;
+  const row = await one<{ name: string }>("SELECT name FROM post_types WHERE lower(name) = lower($1) FOR SHARE", [OLD_TYPES[value] ?? value], db);
+  if (!row) throw badRequest(`The type “${value}” no longer exists. Choose another one.`);
+  return row.name;
+}
 
 async function checkPostDestination(user: AdminUser, type: unknown, visibility: unknown, collectionId: unknown, ownDraft: boolean, db: Queryable) {
   if (type === "diary") {
@@ -142,7 +152,7 @@ export async function createPost(input: Input, creator: AdminUser): Promise<Resu
       const title = str(input.title, "Title", { max: 200 }) || await defaultTitle(db);
       const slug = input.slug ? slugField(input.slug) : await uniqueSlug(title, db);
       const collectionId = input.collectionId ? int(input.collectionId, "Collection", { min: 1 }) : null;
-      const type = input.type ? oneOf(input.type, POST_TYPES, "Type") : "article";
+      const type = await knownType(str(input.type, "Type", { max: 40 }), db);
       const visibility = input.visibility ? oneOf(input.visibility, VISIBILITIES, "Visibility") : "public";
       if (type !== "diary" && !hasPermission(creator, "write_posts")) throw new HttpError(403, "You do not have permission to create blog drafts.");
       await checkPostDestination(creator, type, visibility, collectionId, true, db);
@@ -195,7 +205,8 @@ export async function updatePost(id: number, input: Input, user: AdminUser): Pro
       const parsed = new Map<string, unknown>();
       for (const [key, [column, parse]] of Object.entries(POST_FIELDS)) {
         if (input[key] === undefined) continue;
-        const value = parse(input[key]);
+        let value = parse(input[key]);
+        if (column === "type" && value !== current.type) value = await knownType(String(value), db);
         parsed.set(column, value);
         values.push(value);
         sets.push(`${column} = $${values.length}`);
@@ -387,6 +398,41 @@ export async function deleteCollection(id: number): Promise<Result> {
     return { data: null, tags: [TAGS.collections, TAGS.posts] };
   });
 }
+
+// ================================================================ post types
+
+const typeName = (input: Input) => {
+  const name = str(input.name, "Type", { max: 40, required: true }).replace(/\s+/g, " ");
+  if (name.toLowerCase() === "diary") throw badRequest("Diary is built in.");
+  return name;
+};
+
+/** Unique-name errors in words that fit the form. */
+const typeError = (e: unknown): never => {
+  if ((e as { code?: string })?.code === "23505") throw conflict("That type already exists.");
+  throw e;
+};
+
+export async function createType(input: Input): Promise<Result<{ id: number; name: string }>> {
+  const name = typeName(input);
+  const row = await one<{ id: number }>("INSERT INTO post_types (name) VALUES ($1) RETURNING id", [name]).catch(typeError);
+  return { data: { id: row!.id, name }, tags: [] };
+}
+
+async function changeType(id: number, name: string | null): Promise<Result> {
+  return transaction(async (db) => {
+    const old = await one<{ name: string }>("SELECT name FROM post_types WHERE id = $1 FOR UPDATE", [id], db);
+    if (!old) throw notFound("Type");
+    if (name === null) await query("DELETE FROM post_types WHERE id = $1", [id], db);
+    else await query("UPDATE post_types SET name = $2 WHERE id = $1", [id, name], db);
+    await query("UPDATE posts SET type = $2 WHERE type = $1", [old.name, name ?? ""], db);
+    return { data: null, tags: [TAGS.posts] };
+  });
+}
+
+export const renameType = async (id: number, input: Input) => changeType(id, typeName(input)).catch(typeError);
+/** Its posts stay, without a type. */
+export const deleteType = (id: number) => changeType(id, null);
 
 // ================================================================ tags
 

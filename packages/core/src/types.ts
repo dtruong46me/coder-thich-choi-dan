@@ -2,13 +2,13 @@
 import type { ProfileLink } from "./profile-links";
 
 export type Lang = "vi" | "en";
-export type PostType = "article" | "tutorial" | "essay" | "note" | "diary";
+/** The name of a type from the admin's list, "" for none, or the built-in "diary". */
+export type PostType = string;
 export type PostStatus = "draft" | "published" | "archived";
 export type Visibility = "public" | "unlisted" | "private";
 export type CommentStatus = "pending" | "approved" | "hidden" | "spam";
 export type CollectionIcon = "code" | "graph" | "music" | "book" | "folder";
 
-export const POST_TYPES: PostType[] = ["article", "tutorial", "essay", "note", "diary"];
 export const POST_STATUSES: PostStatus[] = ["draft", "published", "archived"];
 export const VISIBILITIES: Visibility[] = ["public", "unlisted", "private"];
 export const COMMENT_STATUSES: CommentStatus[] = ["pending", "approved", "hidden", "spam"];
@@ -97,6 +97,7 @@ export type AdminCollection = {
 };
 
 export type AdminTag = { id: number; slug: string; posts: number };
+export type AdminPostType = { id: number; name: string; posts: number };
 
 export type AdminComment = {
   id: number;

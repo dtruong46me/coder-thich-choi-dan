@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { fold, formatDateTime, TYPE_LABEL, VISIBILITY_LABEL } from "@ctcd/core/format";
-import { POST_TYPES, VISIBILITIES, type AdminPost, type PostStatus } from "@ctcd/core/types";
+import { fold, formatDateTime, typeLabel, VISIBILITY_LABEL } from "@ctcd/core/format";
+import { VISIBILITIES, type AdminPost, type PostStatus } from "@ctcd/core/types";
 import { useFeedback } from "@ctcd/ui/feedback";
 import { Icon } from "@ctcd/ui/Icon";
 import { Menu } from "@ctcd/ui/Menu";
@@ -18,6 +18,8 @@ const TABS: [Tab, string][] = [
   ["draft", "Drafts"],
   ["archived", "Archived"],
 ];
+
+const NO_TYPE = " "; // never a real name: those are trimmed
 
 const SORTS: Record<string, [label: string, compare: (a: AdminPost, b: AdminPost) => number]> = {
   updated: ["Last updated", (a, b) => b.updatedAt.localeCompare(a.updatedAt)],
@@ -44,13 +46,14 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
     return posts.toSorted(SORTS[sort][1]).filter(
       (p) =>
         (!needle || fold(`${p.title} ${p.slug}`).includes(needle)) &&
-        (!type || p.type === type) &&
+        (!type || p.type === type.trim()) &&
         (!coll || String(p.collectionId ?? "none") === coll) &&
         (!vis || p.visibility === vis),
     );
   }, [posts, q, type, coll, vis, sort]);
   const rows = tab === "all" ? filtered : filtered.filter((p) => p.status === tab);
 
+  const types = useMemo(() => [...new Set(posts.map((p) => p.type))].filter(Boolean).sort(), [posts]);
   const active = [type, coll, vis].filter(Boolean).length;
 
   const run = async (post: AdminPost, label: string, work: () => Promise<unknown>) => {
@@ -97,11 +100,8 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
         </button>
         <select className="input" aria-label="Type" value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">All types</option>
-          {POST_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {TYPE_LABEL[t]}
-            </option>
-          ))}
+          {types.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
+          <option value={NO_TYPE}>No type</option>
         </select>
         <select className="input" aria-label="Collection" value={coll} onChange={(e) => setColl(e.target.value)}>
           <option value="">All collections</option>
@@ -151,7 +151,7 @@ export function PostsTable({ posts, collections, webUrl, canPublish, canDelete, 
                       {/* On phones this line replaces the status and date columns. */}
                       <span className="post-brief"><StatusIcon status={p.status} edited={p.hasUnpublishedChanges} />{formatDateTime(p.updatedAt)}</span>
                       {p.hasUnpublishedChanges && <span className="edited">Edits not published yet</span>}
-                      <span className={p.collectionName ? "post-type" : undefined}>{TYPE_LABEL[p.type]}</span>
+                      {p.type && <span className={p.collectionName ? "post-type" : undefined}>{typeLabel(p.type)}</span>}
                       {p.collectionName && <span>{p.collectionName}</span>}
                       <span className="post-slug">/{p.slug}</span>
                     </small>

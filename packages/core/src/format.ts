@@ -53,13 +53,7 @@ export const fold = (s: string) => slugify(s).replace(/-/g, " ");
 
 export const readingMinutes = (md: string) => Math.max(1, Math.round(md.split(/\s+/).filter(Boolean).length / 220));
 
-export const TYPE_LABEL: Record<PostType, string> = {
-  article: "Technical article",
-  tutorial: "Tutorial",
-  essay: "Personal essay",
-  note: "Note",
-  diary: "Diary",
-};
+export const typeLabel = (type: PostType) => (type === "diary" ? "Diary" : type);
 export const LANG_LABEL: Record<Lang, string> = { vi: "Tiếng Việt", en: "English" };
 export const STATUS_LABEL: Record<PostStatus, string> = { draft: "Draft", published: "Published", archived: "Archived" };
 export const VISIBILITY_LABEL: Record<Visibility, string> = { public: "Public", unlisted: "Unlisted", private: "Private" };

@@ -57,6 +57,9 @@ Giá trị hợp lệ: `type` = `article | tutorial | essay | note | diary`, `la
 | POST | `/api/admin/tags` | `{ slug }` (tự chuyển “Tạm Thời” → `tam-thoi`) |
 | PATCH | `/api/admin/tags/:id` | `{ slug }` đổi tên |
 | DELETE | `/api/admin/tags/:id` | Xoá tag khỏi mọi bài |
+| POST | `/api/admin/types` | `{ name }` thêm loại bài. `type` của bài là tên này, `""` (không có) hoặc `"diary"` |
+| PATCH | `/api/admin/types/:id` | `{ name }` đổi tên, kể cả trên các bài đang dùng |
+| DELETE | `/api/admin/types/:id` | Xoá loại; bài giữ nguyên, không còn loại |
 
 ### Bình luận
 

@@ -3,8 +3,8 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { readingMinutes, slugify, TYPE_LABEL, VISIBILITY_LABEL } from "@ctcd/core/format";
-import { POST_TYPES, VISIBILITIES, type AdminPost, type Lang, type PostType, type Visibility } from "@ctcd/core/types";
+import { readingMinutes, slugify, VISIBILITY_LABEL } from "@ctcd/core/format";
+import { VISIBILITIES, type AdminPost, type Lang, type PostType, type Visibility } from "@ctcd/core/types";
 import { useFeedback } from "@ctcd/ui/feedback";
 import { Icon, type IconName } from "@ctcd/ui/Icon";
 import { Menu } from "@ctcd/ui/Menu";
@@ -13,6 +13,8 @@ import { api } from "@/admin/lib/client";
 import { markStale, refreshBeforeLeaving } from "@/admin/lib/freshness";
 import { imageMarkdown, readImage, type ImageFields } from "@ctcd/core/image-markdown";
 import { AdminLink } from "./AdminLink";
+import { CollectionDialog } from "./CollectionDialog";
+import { TypeDialog } from "./TypeDialog";
 import { ImageDialog, type ImageRequest } from "./ImageDialog";
 import { Field } from "./blocks/Field";
 import { StatusBadge } from "./StatusBadge";
@@ -42,7 +44,7 @@ const EMPTY: Draft = {
   title: "",
   slug: "",
   bodyMd: "",
-  type: "article",
+  type: "",
   lang: "vi",
   visibility: "public",
   metaPublic: false,
@@ -121,6 +123,9 @@ function VisibilityMenu({ value, disabled, onChange }: {
   );
 }
 
+/** The last option of a list: opens a dialog instead of being chosen. */
+const NEW = "+new";
+
 /** Wide enough for the settings panel to sit beside the text. Below this it slides over the page. Same width in admin.css. */
 const DOCKED = "(min-width: 900px)";
 const PANEL_KEY = "admin.editor.panel";
@@ -170,8 +175,10 @@ const TOOLS: { label: string; icon: IconName; wrap?: [string, string]; line?: st
 
 export function Editor({
   post,
-  collections,
+  collections: savedCollections,
   knownTags,
+  types: savedTypes,
+  canManageLibrary,
   webUrl,
   author,
   canPublish,
@@ -184,6 +191,9 @@ export function Editor({
   post: AdminPost | null;
   collections: { id: number; name: string }[];
   knownTags: string[];
+  types: string[];
+  /** May add collections and types. */
+  canManageLibrary: boolean;
   webUrl: string;
   author: string;
   canPublish: boolean;
@@ -197,7 +207,7 @@ export function Editor({
   const { toast, confirm } = useFeedback();
   const [draft, setDraft] = useState<Draft>(() => post ? fromPost(post) : {
     ...EMPTY,
-    type: canEditBlog ? "article" : "diary",
+    type: canEditBlog ? "" : "diary",
     visibility: canEditBlog ? "public" : "private",
     bodyMd: writeSource({ title: "", subtitle: "", date: defaultDate, author: "Dinh Truong" }, "", true),
   });
@@ -217,6 +227,9 @@ export function Editor({
   const isNew = !postId;
   const revision = useRef(0);
   const [image, setImage] = useState<ImageRequest | null>(null);
+  const [collections, setCollections] = useState(savedCollections);
+  const [types, setTypes] = useState(savedTypes);
+  const [creating, setCreating] = useState<"collection" | "type" | null>(null);
   const [panel, setPanel] = usePanel();
   const panelToggle = useRef<HTMLButtonElement>(null);
   const closePanel = () => { setPanel(false); panelToggle.current?.focus(); };
@@ -616,6 +629,10 @@ export function Editor({
         </div>
       </div>
       {error && <p className="notice notice--bad" role="alert">{error}</p>}
+      {creating === "collection" && <CollectionDialog onClose={() => setCreating(null)}
+        onSaved={(added) => { setCollections((all) => [...all, added]); set("collectionId", added.id); setCreating(null); }} />}
+      {creating === "type" && <TypeDialog onClose={() => setCreating(null)}
+        onSaved={(name) => { setTypes((all) => [...all, name].sort()); set("type", name); setCreating(null); }} />}
       {image && <ImageDialog request={image} onClose={() => setImage(null)} onInsert={insertImage} />}
       <div className="editor-grid" data-panel={panel === undefined ? undefined : panel ? "open" : "closed"}>
         {/* ------------------------------------------------ writing area */}
@@ -718,98 +735,33 @@ export function Editor({
             <b>Post settings</b>
             <button type="button" className="icon-btn icon-btn--ghost" aria-label="Close post settings" onClick={closePanel}><Icon name="x" size={16} /></button>
           </div>
-          <section>
-            <h2>Visibility</h2>
-            <div role="radiogroup" aria-label="Visibility" className="segmented">
-              {VISIBILITIES.map((v) => (
-                <button key={v} type="button" role="radio" aria-checked={draft.visibility === v} disabled={!canChangePrivacy} onClick={() => set("visibility", v)}>
-                  {VISIBILITY_LABEL[v]}
-                </button>
-              ))}
-            </div>
-            <p className="hint">{canChangePrivacy ? VIS_HELP[draft.visibility] + (status === "published" ? " Changes apply on save." : "") : "Publishing permission is required to change who can see this post."}</p>
-            {draft.visibility === "private" && (
-              <label className="check">
-                <input type="checkbox" checked={draft.metaPublic} disabled={!canChangePrivacy} onChange={(e) => set("metaPublic", e.target.checked)} />
-                <span>
-                  Show title and date publicly
-                  <small>Used by diary entries.</small>
-                </span>
-              </label>
-            )}
-            {draft.visibility === "unlisted" && !isNew && (
-              <div className="row">
-                <input className="input input--mono" readOnly value={`${webUrl}/blog/${draft.slug}`} aria-label="Share link" onFocus={(e) => e.target.select()} />
-                <button
-                  type="button"
-                  className="icon-btn icon-btn--ghost"
-                  aria-label="Copy share link"
-                  onClick={() => navigator.clipboard.writeText(`${webUrl}/blog/${draft.slug}`).then(() => toast("Link copied"))}
-                >
-                  <Icon name="copy" />
-                </button>
-              </div>
-            )}
-          </section>
-
-          <section>
-            <h2>Details</h2>
+          <div className="settings-rows">
             <div className="field">
-              <label htmlFor="slug" className="label">
-                Slug<span className="req">*</span>
-              </label>
-              <input
-                id="slug"
-                className="input input--mono"
-                value={draft.slug}
-                onChange={(e) => {
-                  setSlugTouched(true);
-                  set("slug", slugify(e.target.value));
-                }}
-              />
-              <span className="hint" style={{ overflowWrap: "anywhere" }}>
-                {webUrl.replace(/^https?:\/\//, "")}/blog/{draft.slug || "…"}
-                {post?.publishedAt && " · changing it breaks old links"}
-              </span>
-            </div>
-              <div className="field field--row">
-                <label htmlFor="type" className="label">
-                  Type
-                </label>
-                <select id="type" className="input" value={draft.type} disabled={!canChangePrivacy} onChange={(e) => set("type", e.target.value as PostType)}>
-                  {POST_TYPES.filter((t) => t === "diary" ? canEditDiary : canEditBlog).map((t) => (
-                    <option key={t} value={t}>
-                      {TYPE_LABEL[t]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field field--row">
-                <label htmlFor="lang" className="label">
-                  Language
-                </label>
-                <select id="lang" className="input" value={draft.lang} onChange={(e) => set("lang", e.target.value as Lang)}>
-                  <option value="vi">Tiếng Việt</option>
-                  <option value="en">English</option>
-                </select>
-              </div>
-            <div className="field field--row">
-              <label htmlFor="coll" className="label">
-                Collection
-              </label>
-              <select id="coll" className="input" value={draft.collectionId ?? ""} disabled={!canChangePrivacy} onChange={(e) => set("collectionId", e.target.value ? Number(e.target.value) : null)}>
-                <option value="">No collection</option>
-                {collections.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
+              <label htmlFor="coll" className="label">Collection</label>
+              <select id="coll" className="input" value={draft.collectionId ?? ""} disabled={!canChangePrivacy}
+                onChange={(e) => e.target.value === NEW ? setCreating("collection") : set("collectionId", e.target.value ? Number(e.target.value) : null)}>
+                <option value="">None</option>
+                {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {canManageLibrary && <option value={NEW} className="option-new">+ New collection…</option>}
               </select>
             </div>
             <div className="field">
-              <label htmlFor="tag-input" className="label">
-                Tags
-              </label>
+              <label htmlFor="vis" className="label">Visibility</label>
+              <select id="vis" className="input" value={draft.visibility} disabled={!canChangePrivacy} onChange={(e) => set("visibility", e.target.value as Visibility)}>
+                {VISIBILITIES.map((v) => <option key={v} value={v}>{VISIBILITY_LABEL[v]}</option>)}
+              </select>
+              {(draft.visibility !== "public" || !canChangePrivacy) && (
+                <p className="hint">{canChangePrivacy ? VIS_HELP[draft.visibility] : "Publishing permission is required to change this."}</p>
+              )}
+              {draft.visibility === "private" && (
+                <label className="check">
+                  <input type="checkbox" checked={draft.metaPublic} disabled={!canChangePrivacy} onChange={(e) => set("metaPublic", e.target.checked)} />
+                  <span>Show title and date publicly<small>Used by diary entries.</small></span>
+                </label>
+              )}
+            </div>
+            <div className="field">
+              <label htmlFor="tag-input" className="label">Tags</label>
               <div className="tag-input">
                 {draft.tags.map((t) => (
                   <span key={t} className="tag-chip">
@@ -823,7 +775,8 @@ export function Editor({
                 <input
                   id="tag-input"
                   list="known-tags"
-                  placeholder={draft.tags.length ? "Add…" : "Add a tag"}
+                  placeholder="Add a tag"
+                  title="Press Enter or comma to add"
                   value={tagDraft}
                   onChange={(e) => setTagDraft(e.target.value)}
                   onKeyDown={(e) => {
@@ -842,39 +795,55 @@ export function Editor({
                   ))}
                 </datalist>
               </div>
-              <span className="hint">Enter or comma to add. New tags are created automatically.</span>
             </div>
-          </section>
-
-          <section>
-            <h2>Cover image</h2>
-            <button type="button" className="btn btn--sm" onClick={() => chooseImage("cover")}>
-              <Icon name="image" size={15} /> {draft.coverUrl ? "Edit cover" : "Add cover"}
-            </button>
-            {draft.coverUrl && <img src={draft.coverUrl.startsWith("/") ? webUrl + draft.coverUrl : draft.coverUrl} alt="" className="cover-preview" />}
             <div className="field">
-              <label htmlFor="cover" className="label">
-                Image URL <small>https://… or /images/…</small>
-              </label>
-              <input id="cover" className="input input--mono" value={draft.coverUrl} placeholder="/images/cover.jpg" onChange={(e) => set("coverUrl", e.target.value)} />
+              <label htmlFor="type" className="label">Type</label>
+              <select id="type" className="input" value={draft.type} disabled={!canChangePrivacy}
+                onChange={(e) => e.target.value === NEW ? setCreating("type") : set("type", e.target.value)}>
+                {canEditBlog && <option value="">None</option>}
+                {canEditBlog && types.map((t) => <option key={t} value={t}>{t}</option>)}
+                {canEditDiary && <option value="diary">Diary</option>}
+                {canManageLibrary && <option value={NEW} className="option-new">+ New type…</option>}
+              </select>
             </div>
-            {draft.coverUrl && (
-              <>
-                <div className="field">
-                  <label htmlFor="cover-alt" className="label">
-                    Alt text <small>describes the image for screen readers</small>
-                  </label>
-                  <input id="cover-alt" className="input" value={draft.coverAlt} onChange={(e) => set("coverAlt", e.target.value)} />
+            <div className="field">
+              <label htmlFor="lang" className="label">Language</label>
+              <select id="lang" className="input" value={draft.lang} onChange={(e) => set("lang", e.target.value as Lang)}>
+                <option value="vi">Tiếng Việt</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="slug" className="label">Slug</label>
+              <div className="slug-input">
+                <input id="slug" className="input" value={draft.slug} placeholder="From the title" title={`${webUrl}/blog/${draft.slug || "…"}`}
+                  onChange={(e) => { setSlugTouched(true); set("slug", slugify(e.target.value)); }} />
+                {!isNew && (
+                  <button type="button" className="icon-btn icon-btn--ghost" aria-label="Copy link to post" title="Copy link to post"
+                    onClick={() => navigator.clipboard.writeText(`${webUrl}/blog/${draft.slug}`).then(() => toast("Link copied"))}>
+                    <Icon name="copy" size={15} />
+                  </button>
+                )}
+              </div>
+              {post?.publishedAt && draft.slug !== post.slug && <p className="hint">Old links to this post will stop working.</p>}
+            </div>
+            <div className="field">
+              <span className="label">Cover</span>
+              {draft.coverUrl ? (
+                <div className="cover-input">
+                  <button type="button" aria-label="Edit cover" title="Edit cover" onClick={() => chooseImage("cover")}>
+                    <img src={draft.coverUrl.startsWith("/") ? webUrl + draft.coverUrl : draft.coverUrl} alt="" className="cover-preview" />
+                  </button>
+                  <button type="button" className="icon-btn icon-btn--ghost" aria-label="Remove cover" title="Remove cover"
+                    onClick={() => { setDraft((d) => ({ ...d, coverUrl: "", coverAlt: "", coverCaption: "" })); changed(); }}>
+                    <Icon name="trash" size={15} />
+                  </button>
                 </div>
-                <div className="field">
-                  <label htmlFor="cover-cap" className="label">
-                    Caption
-                  </label>
-                  <input id="cover-cap" className="input" value={draft.coverCaption} onChange={(e) => set("coverCaption", e.target.value)} />
-                </div>
-              </>
-            )}
-          </section>
+              ) : (
+                <button type="button" className="btn btn--sm" onClick={() => chooseImage("cover")}><Icon name="image" size={15} /> Add cover</button>
+              )}
+            </div>
+          </div>
         </aside>
       </div>
     </>

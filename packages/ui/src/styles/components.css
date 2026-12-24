@@ -647,6 +647,7 @@ option { background: var(--sf); color: var(--ink); }
   select option:checked { background: color-mix(in srgb, var(--ac) 12%, transparent); color: var(--ac); }
   select option:disabled { color: var(--mu); }
   select option::checkmark { content: ""; order: 1; flex: none; width: 5px; height: 9px; margin: -3px 3px 0 auto; border: solid currentColor; border-width: 0 1.8px 1.8px 0; rotate: 45deg; }
+  select option.option-new { margin-top: 6px; color: var(--ac); box-shadow: 0 -4px 0 -3px var(--ln2); border-radius: 0 0 var(--r-sm) var(--r-sm); }
   @media (pointer: coarse) { select option { min-height: 44px; } }
 }
 

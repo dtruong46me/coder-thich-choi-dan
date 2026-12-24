@@ -1,9 +1,9 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { canCreate, canManageAllContent, hasPermission } from "@ctcd/core/auth/roles";
+import { canAccess, canCreate, canManageAllContent, hasPermission } from "@ctcd/core/auth/roles";
 import { env } from "@ctcd/core/env";
-import { getAdminPost, listAdminTags, listAdminCollections } from "@ctcd/core/queries/admin";
+import { getAdminPost, listAdminCollections, listAdminTags, listAdminTypes } from "@ctcd/core/queries/admin";
 import { proseSpacing } from "@ctcd/ui/spacing";
 import { getSettings, listTags } from "@ctcd/core/queries/public";
 import { Editor } from "@/admin/components/Editor";
@@ -33,10 +33,11 @@ export default async function EditPostPage({ params }: { params: Params }) {
   const postId = Number(id);
   if (!isNew && !(Number.isInteger(postId) && postId > 0)) notFound();
 
-  const [post, collections, tags, settings] = await Promise.all([
+  const [post, collections, tags, types, settings] = await Promise.all([
     isNew ? null : loadPost(postId),
     listAdminCollections(),
     canManageAllContent(admin) ? listAdminTags().then((rows) => rows.map((row) => row.slug)) : listTags().then((rows) => rows.map((row) => row.tag)),
+    listAdminTypes(),
     getSettings(),
   ]);
   if (!isNew && !post) notFound();
@@ -52,6 +53,8 @@ export default async function EditPostPage({ params }: { params: Params }) {
         post={post}
         collections={availableCollections.map((c) => ({ id: c.id, name: c.name }))}
         knownTags={tags}
+        types={types.map((type) => type.name)}
+        canManageLibrary={canAccess(admin, "collections")}
         webUrl={env.webUrl}
         author={settings.profile.handle || settings.profile.author}
         defaultDate={new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date())}
