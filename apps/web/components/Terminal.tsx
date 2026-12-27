@@ -14,6 +14,9 @@ const Prompt = ({ cwd }: { cwd: string }) => (
   </span>
 );
 
+/** A command line as it was typed. It wraps at the edge exactly like the line being typed. */
+const Typed = ({ cwd, children }: { cwd: string; children: ReactNode }) => <div className="terminal__line"><Prompt cwd={cwd} /> {children}</div>;
+
 /** Turns addresses inside plain text into links. */
 function linked(text: string): ReactNode[] {
   return text.split(/(https?:\/\/[^\s"'),]+|\/blog\/[^\s"'),]+)/).map((part, i) => {
@@ -49,8 +52,11 @@ export function Terminal({ data, practicing = "", rhythm }: Props) {
   const previousCwd = useRef(HOME);
   const nextId = useRef(0);
   const screen = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const row = useRef<HTMLLabelElement>(null);
+  const before = useRef<HTMLSpanElement>(null);
   const caret = useRef<HTMLSpanElement>(null);
+  const after = useRef<HTMLSpanElement>(null);
   const pinned = useRef(true);
   const previousFocus = useRef<HTMLElement | null>(null);
 
@@ -89,7 +95,7 @@ export function Terminal({ data, practicing = "", rhythm }: Props) {
 
   const run = (raw: string) => {
     const command = raw.trim();
-    push(<div><Prompt cwd={cwd} /> {command}</div>);
+    push(<Typed cwd={cwd}>{command}</Typed>);
     setCursor(-1);
     if (!command) return;
     const past = [command, ...history].slice(0, 50);
@@ -104,8 +110,8 @@ export function Terminal({ data, practicing = "", rhythm }: Props) {
     if (result.open) router.push(result.open);
   };
 
-  // The input and its block cursor are moved by hand, not through React state. All reads, then all writes, once
-  // per frame: typing never makes the browser lay the page out twice.
+  // What is typed is drawn by plain text around the block cursor, so it wraps and grows like any other line; the
+  // field itself lies under it, invisible. Written by hand once per frame, not through React state.
   const caretFrame = useRef(0);
   const syncCaret = useCallback(() => {
     if (caretFrame.current) return;
@@ -113,22 +119,22 @@ export function Terminal({ data, practicing = "", rhythm }: Props) {
       caretFrame.current = 0;
       const field = input.current;
       const block = caret.current;
-      if (!field || !block) return;
-      const at = field.selectionStart ?? field.value.length;
-      const scroll = field.scrollLeft;
-      const under = field.value[at] ?? "";
-      const selection = at !== field.selectionEnd;
+      if (!field || !block || !before.current || !after.current) return;
+      const { value, selectionStart: at, selectionEnd } = field;
+      const under = value.slice(at, at + ((value.codePointAt(at) ?? 0) > 0xffff ? 2 : 1));
       for (const blink of block.getAnimations()) blink.currentTime = 0; // solid while typing
-      block.style.transform = `translate(calc(${at}ch - ${scroll}px), -50%)`;
-      if (block.textContent !== under) block.textContent = under;
-      if (block.hidden !== selection) block.hidden = selection;
+      const write = (node: HTMLElement, text: string) => { if (node.textContent !== text) node.textContent = text; };
+      write(before.current, value.slice(0, at));
+      write(block, under || " ");
+      write(after.current, value.slice(at + under.length));
+      block.toggleAttribute("data-off", at !== selectionEnd);
+      row.current?.setAttribute("data-live", "");
     });
   }, []);
   const setValue = (value: string) => {
     if (!input.current) return;
     input.current.value = value;
     input.current.setSelectionRange(value.length, value.length);
-    input.current.scrollLeft = input.current.scrollWidth;
     syncCaret();
   };
 
@@ -153,6 +159,7 @@ export function Terminal({ data, practicing = "", rhythm }: Props) {
       if (pinned.current) pane.scrollTop = pane.scrollHeight;
     });
     observer.observe(pane);
+    observer.observe(row.current!); // a long command takes more lines
     pane.addEventListener("scroll", track, { passive: true });
     return () => {
       observer.disconnect();
@@ -160,7 +167,7 @@ export function Terminal({ data, practicing = "", rhythm }: Props) {
     };
   }, []);
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) return;
     const { value, selectionStart, selectionEnd } = e.currentTarget;
     // Typing after scrolling up comes back to the prompt.
@@ -170,7 +177,7 @@ export function Terminal({ data, practicing = "", rhythm }: Props) {
       clear();
     } else if (e.ctrlKey && e.key.toLowerCase() === "c" && selectionStart === selectionEnd) {
       e.preventDefault();
-      push(<div><Prompt cwd={cwd} /> {value}^C</div>);
+      push(<Typed cwd={cwd}>{value}^C</Typed>);
       setValue("");
       setCursor(-1);
     } else if (e.key === "Escape") {
@@ -178,6 +185,7 @@ export function Terminal({ data, practicing = "", rhythm }: Props) {
       setCursor(-1);
       leaveTerminal();
     } else if (e.key === "Enter" && !e.altKey) {
+      e.preventDefault();
       run(value);
       setValue("");
     } else if (e.key === "Tab" && !e.shiftKey && value.trim()) {
@@ -185,7 +193,13 @@ export function Terminal({ data, practicing = "", rhythm }: Props) {
       e.preventDefault();
       const { value: next, choices } = shell.complete(value, cwd);
       setValue(next);
-      if (choices.length) push(<div><Prompt cwd={cwd} /> {value}</div>, <div>{choices.join("  ")}</div>);
+      if (choices.length) push(<Typed cwd={cwd}>{value}</Typed>, <div>{choices.join("  ")}</div>);
+    } else if ((e.key === "Home" || e.key === "End") && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      // The whole command, not only the line it wrapped onto.
+      e.preventDefault();
+      const at = e.key === "Home" ? 0 : value.length;
+      e.currentTarget.setSelectionRange(at, at);
+      syncCaret();
     } else if (e.key === "ArrowUp" && history.length) {
       e.preventDefault();
       const i = Math.min(cursor + 1, history.length - 1);
@@ -197,6 +211,17 @@ export function Terminal({ data, practicing = "", rhythm }: Props) {
       setCursor(i);
       setValue(i >= 0 ? history[i] : "");
     }
+  };
+
+  const onInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
+    const { value } = e.currentTarget;
+    if (/[\r\n]/.test(value)) {
+      // Some phone keyboards send Enter only as a new line. Pasted lines become one command.
+      const entered = (e.nativeEvent as InputEvent).inputType === "insertLineBreak";
+      if (entered) run(value.replace(/[\r\n]+/g, ""));
+      setValue(entered ? "" : value.trim().replace(/[\r\n]+/g, " "));
+    }
+    syncCaret();
   };
 
   return (
@@ -225,28 +250,31 @@ export function Terminal({ data, practicing = "", rhythm }: Props) {
           {lines.map((l) => (
             <div key={l.id}>{l.node}</div>
           ))}
-          <label className="terminal__input-row terminal__late" style={{ animationDelay: `${rhythm.at(-1)}ms` }}>
-            <Prompt cwd={cwd} />
+          <label ref={row} className="terminal__input-row terminal__line terminal__late" style={{ animationDelay: `${rhythm.at(-1)}ms` }}>
             <span className="sr-only">Terminal command</span>
-            <span className="terminal__input-wrap">
-              <input
-                ref={input}
-                className="terminal__input"
-                data-site-terminal=""
-                aria-keyshortcuts="Alt+Enter"
-                onInput={syncCaret}
-                onKeyDown={onKeyDown}
-                onScroll={syncCaret}
-                onFocus={() => {
-                  setSkipped(true);
-                  toBottom();
-                  syncCaret();
-                }}
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-              />
-              <span ref={caret} className="terminal__block terminal__block--input" aria-hidden="true" />
+            <textarea
+              ref={input}
+              className="terminal__input"
+              style={{ textIndent: `${`dinhtruong@ctcd:${tilde(cwd)}$ `.length}ch` }}
+              rows={1}
+              data-site-terminal=""
+              aria-keyshortcuts="Alt+Enter"
+              enterKeyHint="go"
+              onInput={onInput}
+              onKeyDown={onKeyDown}
+              onFocus={() => {
+                setSkipped(true);
+                toBottom();
+                syncCaret();
+              }}
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <span className="terminal__echo">
+              <Prompt cwd={cwd} />{" "}
+              <span aria-hidden="true"><span ref={before} /><span ref={caret} className="terminal__block terminal__block--input" /><span ref={after} /></span>
             </span>
           </label>
         </div>

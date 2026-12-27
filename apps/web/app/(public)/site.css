@@ -509,11 +509,10 @@
 .terminal__command { color: #8edbe9; }
 .terminal__screen a { color: var(--console-fg); text-decoration: underline; text-underline-offset: 3px; }
 .terminal__screen a:hover { color: #8edbe9; }
-.terminal__input-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
+/* Command lines wrap at any character, spaces included, like a real terminal. */
+.terminal__line { white-space: break-spaces; word-break: break-all; line-break: anywhere; }
+.terminal__input-row { display: block; position: relative; }
+.terminal__echo { position: relative; pointer-events: none; }
 /* The greeting: each key appears at its own time (animation-delay), then the output and the prompt at once. */
 .terminal__key { display: inline-block; width: 0; overflow: hidden; vertical-align: top; animation: terminal-key 0s forwards; }
 .terminal__late { opacity: 0; animation: terminal-late 0s forwards; }
@@ -524,23 +523,28 @@
 @keyframes terminal-late { to { opacity: 1; } }
 @keyframes terminal-typed { to { opacity: 0; } }
 .terminal__screen { contain: strict; }
-.terminal__input-wrap {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-}
 .terminal__input {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
   border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  resize: none;
   background: transparent;
   color: var(--console-fg);
   font: inherit;
-  padding: 0 1ch 0 0;
+  white-space: inherit;
+  word-break: inherit;
+  line-break: inherit;
   caret-color: transparent;
   outline: none;
 }
+/* From here on the text is drawn by .terminal__echo. */
+[data-live] > .terminal__input { color: transparent; }
 .terminal__block {
   display: inline-block;
   width: 1ch;
@@ -550,23 +554,24 @@
   color: var(--console-bg);
   pointer-events: none;
 }
-.terminal__block[hidden] { display: none; }
-.terminal__block--input {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  line-height: 1.15em;
-}
+.terminal__block--input { display: inline; vertical-align: baseline; }
+.terminal__block--input[data-off] { background: none !important; box-shadow: none !important; color: inherit !important; }
 .terminal:focus-within { border-color: #777f89; }
-.terminal__input:not(:focus) + .terminal__block {
+.terminal__input:not(:focus) ~ .terminal__echo .terminal__block {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--console-fg);
   color: var(--console-fg);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .terminal__input:focus + .terminal__block { animation: blink 1.1s steps(1) infinite; }
+  .terminal__input:focus ~ .terminal__echo .terminal__block { animation: terminal-blink 1.1s steps(1) infinite; }
 }
+/* Only the block blinks; the character under it stays readable. */
+@keyframes terminal-blink { 50% { background: transparent; color: var(--console-fg); } }
+/* Fields are 16px here, so that iPhones do not zoom in; shrunk to the size of the text drawn over it. */
+@media (max-width: 1024px) {
+  .terminal__input { --fit: calc(15 / 16); width: calc(100% / var(--fit)); height: calc(100% / var(--fit)); transform: scale(var(--fit)); transform-origin: 0 0; }
+}
+@media (max-width: 520px) { .terminal__input { --fit: calc(13 / 16); } }
 
 @media (max-width: 880px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 36px; }
